@@ -3,6 +3,14 @@ export interface BilingualText {
   bn: string;
 }
 
+export interface PageDocumentation {
+  pageName: BilingualText;
+  route: string;
+  uiMockupDesc: BilingualText;
+  features: BilingualText[];
+  howToUse: BilingualText[];
+}
+
 export interface VivaQuestionItem {
   id: number;
   category: BilingualText;
@@ -29,14 +37,361 @@ export const PROJECT_META = {
   ownerName: 'Md. Ziad Hossain',
   ownerRole: 'Founder & Workspace Owner',
   subtitle: {
-    en: 'Complete Project Documentation, System Architecture, Roadmap & Viva Voce Q&A Guide',
-    bn: 'সম্পূর্ণ প্রজেক্ট ডকুমেন্টেশন, সিস্টেম আর্কিটেকচার, রোডম্যাপ এবং ভাইভা প্রশ্নোত্তর গাইড',
+    en: 'Complete Project Documentation, Page-by-Page Manual, System Architecture, Roadmap & Viva Voce Q&A Guide',
+    bn: 'সম্পূর্ণ প্রজেক্ট ডকুমেন্টেশন, পৃষ্ঠাভিত্তিক ম্যানুয়াল, সিস্টেম আর্কিটেকচার, রোডম্যাপ এবং ভাইভা প্রশ্নোত্তর গাইড',
   },
   overview: {
-    en: 'Kestrel CRM is a modern, multi-tenant, enterprise-ready Customer Relationship Management (CRM) web application built with React 19, TypeScript, Vite, Tailwind CSS, Express.js, Cloud Firestore, Firebase Authentication, and Google Gemini AI. It enables revenue teams to manage contacts, companies, custom object lists, drag-and-drop deal pipelines, tasks, calendar meetings, real-time collaboration timelines, automated workflows, outbound SSRF-protected webhooks, and executive analytics under strict Role-Based Access Control (RBAC).',
-    bn: 'Kestrel CRM হলো একটি আধুনিক, মাল্টি-টেন্যান্ট, এন্টারপ্রাইজ-মানের কাস্টমার রিলেশনশিপ ম্যানেজমেন্ট (CRM) ওয়েব অ্যাপ্লিকেশন, যা React 19, TypeScript, Vite, Tailwind CSS, Express.js, Cloud Firestore, Firebase Authentication এবং Google Gemini AI ব্যবহার করে তৈরি। এটি একটি বিজনেস বা রেভিনিউ টিমকে কন্টাক্ট, কোম্পানি, কাস্টম অবজেক্ট লিস্ট, ড্র্যাগ-অ্যান্ড-ড্রপ ডিল পাইপলাইন, টাস্ক, ক্যালেন্ডার মিটিং, রিয়েল-টাইম অ্যাক্টিভিটি টাইমলাইন, অটোমেটেড ওয়ার্কফ্লো, SSRF-সুরক্ষিত ওয়েববুক এবং রোল-বেজড অ্যাক্সেস কন্ট্রোল (RBAC)-এর মাধ্যমে ডেটা ও টিম পরিচালনা করতে সাহায্য করে।',
+    en: 'Kestrel CRM is an enterprise-grade Customer Relationship Management platform built with React 19, TypeScript, Vite, Tailwind CSS, Express.js, Cloud Firestore, Firebase Authentication, and Google Gemini AI. It empowers revenue teams to manage contacts, companies, custom object lists, drag-and-drop sales pipelines, calendar meetings, workflow automations, and executive analytics under strict Role-Based Access Control (RBAC).',
+    bn: 'Kestrel CRM হলো একটি এন্টারপ্রাইজ-মানের কাস্টমার রিলেশনশিপ ম্যানেজমেন্ট প্ল্যাটফর্ম যা React 19, TypeScript, Vite, Tailwind CSS, Express.js, Cloud Firestore, Firebase Authentication এবং Google Gemini AI দিয়ে তৈরি। এটি সেলস টিমকে কন্টাক্ট, কোম্পানি, কাস্টম লিস্ট, ড্র্যাগ-অ্যান্ড-ড্রপ ডিল পাইপলাইন, মিটিং, অটোমেশন এবং এক্সিকিউটিভ অ্যানালিটিক্স পরিচালনা করতে সাহায্য করে।',
   },
 };
+
+export const PAGES_MANUAL: PageDocumentation[] = [
+  {
+    pageName: { en: '1. Authentication & Sign In (/login)', bn: '১. অথেনটিকেশন ও সাইন ইন (/login)' },
+    route: '/login',
+    uiMockupDesc: {
+      en: 'Clean centered card with Kestrel logo, Google OAuth button, Email/Password inputs, "Remember me", and Demo Sandbox quick login buttons.',
+      bn: 'মাঝখানে কাস্টেল লোগো সহ কার্ড, গুগল ওয়ান-ট্যাপ/OAuth বাটন, ইমেইল-পাসওয়ার্ড ইনপুট এবং ডেমো স্যান্ডবক্স কুইক লগইন বাটন।',
+    },
+    features: [
+      {
+        en: 'Google One-Tap / Popup Authentication via Firebase Auth.',
+        bn: 'ফায়ারবেস অথের মাধ্যমে গুগল পপআপ সাইন-ইন।',
+      },
+      {
+        en: 'Email & Password login with server-side validation and error toasts.',
+        bn: 'ইমেইল ও পাসওয়ার্ড দিয়ে লগইন এবং এ্যারর নোটিফিকেশন টোস্ট।',
+      },
+      {
+        en: 'Demo Sandbox quick access for Owner (Md. Ziad Hossain), Managers (Al Fahad Bin Onick & Md. Masudur Rahman), Member, and Viewer.',
+        bn: 'ওনার (Md. Ziad Hossain), ম্যানেজারগণ (Al Fahad Bin Onick ও Md. Masudur Rahman), মেম্বার এবং ভিউয়ার হিসেবে এক ক্লিকে ডেমো স্যান্ডবক্স টেস্ট করার সুবিধা।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Enter your registered email and password, or click "Continue with Google", or click one of the Demo Persona buttons to instantly test the CRM.',
+        bn: 'আপনার রেজিস্টার্ড ইমেইল ও পাসওয়ার্ড দিন অথবা "Continue with Google" ক্লিক করুন অথবা যেকোনো ডেমো পার্সোনা সিলেক্ট করে সরাসরি প্রবেশ করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '2. User Registration & Onboarding (/signup)', bn: '২. ইউজার রেজিস্ট্রেশন ও অনবোর্ডিং (/signup)' },
+    route: '/signup',
+    uiMockupDesc: {
+      en: 'Split-screen layout with product feature highlights on the left and registration form on the right.',
+      bn: 'বামে প্রজেক্ট ফিচারের হাইলাইট এবং ডানে রেজিস্ট্রেশন ফর্মের স্প্লিট-স্কিন লেআউট।',
+    },
+    features: [
+      {
+        en: 'New account creation with password strength verification.',
+        bn: 'পাসওয়ার্ড সিকিউরিটি চেকসহ নতুন অ্যাকাউন্ট তৈরি।',
+      },
+      {
+        en: 'Automatic default Workspace creation ("Acme Corp Sandbox") upon sign-up.',
+        bn: 'সাইন-আপের সাথে সাথেই স্বয়ংক্রিয়ভাবে নতুন ওয়ার্কস্পেস ("Acme Corp Sandbox") তৈরি।',
+      },
+      {
+        en: 'Email verification trigger complying with Firestore Security Rules.',
+        bn: 'ফায়ারবেস সিকিউরিটি রুলস মেনে ইমেইল ভেরিফিকেশন ট্রিগার।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Fill in your Full Name, Work Email, and secure Password, then click "Create Workspace & Account".',
+        bn: 'আপনার পূর্ণ নাম, ওয়ার্ক ইমেইল এবং পাসওয়ার্ড দিয়ে "Create Workspace & Account" এ ক্লিক করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '3. Executive Dashboard (/dashboard)', bn: '৩. এক্সিকিউটিভ ড্যাশবোর্ড (/dashboard)' },
+    route: '/dashboard',
+    uiMockupDesc: {
+      en: 'Header with date range filter and export button. 4 KPI metric cards at top, Recharts Area revenue chart and Bar stage funnel in middle, and recent activities / pending tasks at bottom.',
+      bn: 'উপরে ডেট রেঞ্জ ফিল্টার ও এক্সপোর্ট বাটন। উপরে ৪টি KPI কার্ড, মাঝে রেভিনিউ এরিয়া চার্ট ও পাইপলাইন ফানেল, এবং নিচে রিয়েল-টাইম অ্যাক্টিভিটি ও টাস্ক লিস্ট।',
+    },
+    features: [
+      {
+        en: 'Real-time KPI metric cards (Total Contacts, Companies, Active Deals, Total Revenue).',
+        bn: 'রিয়েল-টাইম কেপিআই কার্ড (মোট কন্টাক্ট, কোম্পানি, সক্রিয় ডিল, মোট রেভিনিউ)।',
+      },
+      {
+        en: 'Interactive Recharts visualizations (Monthly Revenue Growth & Deals by Stage Funnel).',
+        bn: 'মাসিক রেভিনিউ গ্রোথ এবং ডিল স্টেজ ফানেল চার্ট।',
+      },
+      {
+        en: 'Quick action links to create contacts, deals, or schedule meetings.',
+        bn: 'নতুন কন্টাক্ট, ডিল বা মিটিং তৈরির কুইক অ্যাকশন বাটন।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'View business health at a glance, click any chart or metric to drill down, or use date filters to adjust reporting period.',
+        bn: 'এক নজরে ব্যবসার অবস্থা দেখুন, যেকোনো চার্টে ক্লিক করে বিস্তারিত জানুন অথবা ডেট ফিল্টার পরিবর্তন করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '4. Contacts Directory & 360° Profile (/contacts, /contacts/:id)', bn: '৪. কন্টাক্ট ডিরেক্টরি ও ৩৬০° প্রোফাইল (/contacts, /contacts/:id)' },
+    route: '/contacts',
+    uiMockupDesc: {
+      en: 'Table view with avatar, name, email, company, job title, tags, and status. Top bar with search input, filter dropdowns, CSV import/export, and "Add Contact" modal.',
+      bn: 'অ্যাভাটার, নাম, ইমেইল, কোম্পানি, পদবী, ট্যাগ ও স্ট্যাটাস সহ ডেট টেবিল। সার্চ বার, ফিল্টার ড্রপডাউন এবং CSV ইমপোর্ট/এক্সপোর্ট বাটন।',
+    },
+    features: [
+      {
+        en: 'Full CRUD with search, sorting, tag filtering, and bulk selection.',
+        bn: 'সার্চ, সর্টিং, ট্যাগ ফিল্টার এবং বাল্ক সিলেকশনসহ সম্পূর্ণ CRUD সুবিধা।',
+      },
+      {
+        en: 'CSV Import and Export with safe cell parsing.',
+        bn: 'নিরাপদ পার্সিংসহ CSV ফাইল ইমপোর্ট এবং এক্সপোর্ট।',
+      },
+      {
+        en: 'Contact Detail view with timeline, notes, tasks, emails, and Gemini AI email draft assistant.',
+        bn: 'কন্টাক্ট ডিটেইল পেজে টাইমলাইন, নোট, টাস্ক এবং Gemini AI ইমেইল ড্রাফট জেনারেটর।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Click "Add Contact" to create a record. Click any contact row to open their 360° profile, add notes, log calls, or generate AI emails.',
+        bn: '"Add Contact" ক্লিক করে নতুন কন্টাক্ট যোগ করুন। যেকোনো কন্টাক্টে ক্লিক করে তার ৩৬০° প্রোফাইল খুলে নোট, কল বা AI ইমেইল ড্রাফট তৈরি করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '5. Companies Database & Account Page (/companies, /companies/:id)', bn: '৫. কোম্পানি ডেটাবেস ও অ্যাকাউন্ট পেজ (/companies, /companies/:id)' },
+    route: '/companies',
+    uiMockupDesc: {
+      en: 'Company cards/table with logo, website, industry, employee size, annual revenue, and associated contacts count.',
+      bn: 'কোম্পানি লোগো, ওয়েবসাইট, ইন্ডাস্ট্রি, কর্মী সংখ্যা, বার্ষিক আয় এবং যুক্ত কন্টাক্ট সংখ্যা সহ কোম্পানি কার্ড/টেবিল।',
+    },
+    features: [
+      {
+        en: 'Organization profiles linked to multiple contacts and deals.',
+        bn: 'একাধিক কন্টাক্ট ও ডিলের সাথে যুক্ত অর্গানাইজেশন প্রোফাইল।',
+      },
+      {
+        en: 'Annual revenue and industry classification filters.',
+        bn: 'বার্ষিক আয় এবং ইন্ডাস্ট্রি অনুযায়ী ফিল্টার করার সুবিধা।',
+      },
+      {
+        en: 'AI Account Brief generator summarizing company history and open opportunities.',
+        bn: 'কোম্পানির ইতিহাস ও খোলা সুযোগগুলো সারাংশ করতে AI অ্যাকাউন্ট ব্রিফ জেনারেটর।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Add company details, link associated contacts, and view aggregated deal values and recent activities.',
+        bn: 'কোম্পানির তথ্য যোগ করুন, যুক্ত কন্টাক্টগুলো লিংক করুন এবং মোট ডিল ভ্যালু ও অ্যাক্টিভিটি দেখুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '6. Custom Lists & Spreadsheet Grid (/lists/:id)', bn: '৬. কাস্টম লিস্ট ও স্প্রেডশিট গ্রিড (/lists/:id)' },
+    route: '/lists/:id',
+    uiMockupDesc: {
+      en: 'Spreadsheet-like grid with dynamic typed columns (Text, Currency, Select, Date, Checkbox), inline cell editing, and view tabs.',
+      bn: 'ডাইনামিক কলাম (টেক্সট, কারেন্সি, সিলেক্ট, তারিখ, চেকবক্স) সহ স্প্রেডশিটের মতো গ্রিড এবং ইনলাইন সেল এডিটিং।',
+    },
+    features: [
+      {
+        en: 'Attio-style flexible database with custom attribute column creation.',
+        bn: 'Attio-স্টাইল ফ্লেক্সিবল ডেটাবেস যেখানে নতুন কাস্টম কলাম তৈরি করা যায়।',
+      },
+      {
+        en: 'Inline cell editing with instant Firestore persistence.',
+        bn: 'ইনলাইন সেল এডিট যা সাথে সাথে ফায়ারস্টোরে সেভ হয়।',
+      },
+      {
+        en: 'Saved Views and multi-condition filtering.',
+        bn: 'সেভড ভিউ এবং একাধিক শর্তে ফিল্টার করার সুবিধা।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Create a custom list, click "+" to add custom typed columns, and edit cell values directly inline like Excel or Airtable.',
+        bn: 'একটি কাস্টম লিস্ট তৈরি করুন, "+" এ ক্লিক করে নতুন কলাম যোগ করুন এবং এক্সেল বা এয়ারটেবলের মতো সরাসরি সেলে লিখে এডিট করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '7. Sales Pipeline & Kanban Deal Board (/deals, /deals/:id)', bn: '৭. সেলস পাইপলাইন ও কানবান ডিল বোর্ড (/deals, /deals/:id)' },
+    route: '/deals',
+    uiMockupDesc: {
+      en: 'Kanban board with columns for Lead, Qualified, Meeting Scheduled, Proposal Sent, Negotiation, Won, and Lost. Deal cards showing value, company, and owner avatar.',
+      bn: 'লিড, কোয়ালিফাইড, মিটিং, প্রপোজাল, নেগোসিয়েশন, ওয়ান ও লস্ট স্টেজ কলামসহ কানবান বোর্ড। ডিল কার্ডে ভ্যালু ও ওনারের ছবি।',
+    },
+    features: [
+      {
+        en: 'Drag-and-drop stage movement powered by @dnd-kit.',
+        bn: '@dnd-kit দিয়ে তৈরি ড্র্যাগ-энд-ড্রপ স্টেজ পরিবর্তন।',
+      },
+      {
+        en: 'Probability-weighted revenue forecasting in header.',
+        bn: 'প্রোবাবিলিটি-ওয়েটেড রেভিনিউ ফোরকাস্ট ক্যালকুলেশন।',
+      },
+      {
+        en: 'Deal detail drawer with activity timeline, notes, and stage history.',
+        bn: 'অ্যাক্টিভিটি টাইমলাইন, নোট ও স্টেজ হিস্ট্রি সহ ডিল ডিটেইল ড্রয়ার।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Drag any deal card from one stage column to another to update its progress, or click a deal to view its full timeline and notes.',
+        bn: 'যেকোনো ডিল কার্ড এক স্টেজ থেকে অন্য স্টেজে টেনে নিন (Drag and drop) অথবা ডিলে ক্লিক করে পূর্ণাঙ্গ তথ্য দেখুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '8. Tasks & Calendar Meeting Management (/tasks, /calendar)', bn: '৮. টাস্ক ও ক্যালেন্ডার মিটিং ম্যানেজমেন্ট (/tasks, /calendar)' },
+    route: '/tasks',
+    uiMockupDesc: {
+      en: 'Task board with status columns (To Do, In Progress, Completed) and priority badges. Calendar view with month/week grid of scheduled meetings.',
+      bn: 'স্ট্যাটাস কলাম (To Do, In Progress, Completed) সহ টাস্ক বোর্ড এবং মিটিং শিডিউলের ক্যালেন্ডার ভিউ।',
+    },
+    features: [
+      {
+        en: 'Task assignment, due dates, priority levels, and related record linking.',
+        bn: 'টাস্ক অ্যাসাইনমেন্ট, ডেডলাইন, প্রায়োরিটি এবং কন্টাক্ট/ডিলের সাথে লিংক।',
+      },
+      {
+        en: 'Calendar view showing upcoming customer meetings and follow-ups.',
+        bn: 'আসন্ন কাস্টমার মিটিং ও ফলো-আপ দেখানোর ক্যালেন্ডার ভিউ।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Create tasks, assign team members, set due dates, and mark them complete when done. Switch to Calendar view to check daily schedule.',
+        bn: 'টাস্ক তৈরি করুন, টিম মেম্বার অ্যাসাইন করুন, ডেডলাইন দিন এবং কাজ শেষ হলে কমপ্লিট মার্ক করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '9. Activity & Relationship Timeline (/activities)', bn: '৯. অ্যাক্টিভিটি ও রিলেশনশিপ টাইমলাইন (/activities)' },
+    route: '/activities',
+    uiMockupDesc: {
+      en: 'Chronological feed of all interactions (Calls, Emails, Meetings, Notes, Deal Updates) with author avatars and timestamp badges.',
+      bn: 'কল, ইমেইল, মিটিং, নোট এবং ডিল আপডেটের ক্রোনোলজিক্যাল ফিড ও টাইমস্ট্যাম্প ব্যাজ।',
+    },
+    features: [
+      {
+        en: 'Centralized workspace interaction log linked to contacts and companies.',
+        bn: 'কন্টাক্ট ও কোম্পানির সাথে যুক্ত সেন্ট্রলাইজড অ্যাক্টিভিটি লগ।',
+      },
+      {
+        en: 'Activity filter by type and author.',
+        bn: 'টাইপ এবং লেখক অনুযায়ী অ্যাক্টিভিটি ফিল্টার করার সুবিধা।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Review all customer touches across the entire team in one unified timeline feed.',
+        bn: 'পুরো টিমের কাস্টমারদের সাথে যোগাযোগের সব হিস্ট্রি একসাথে টাইমলাইনে দেখুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '10. Reports & AI Pipeline Insights (/reports)', bn: '১০. রিপোর্ট ও এআই পাইপলাইন ইনসাইটস (/reports)' },
+    route: '/reports',
+    uiMockupDesc: {
+      en: 'Analytics hub with metric selector, interactive charts (Bar, Line, Area, Pie), Print / PDF export, and Gemini AI pipeline diagnostic box.',
+      bn: 'মেট্রিক সিলেক্টর, ইন্টারঅ্যাক্টিভ চার্ট (বার, লাইন, এরিয়া, পাই), প্রিন্ট/PDF এক্সপোর্ট এবং Gemini AI পাইপলাইন ডায়াগনস্টিক বক্স।',
+    },
+    features: [
+      {
+        en: '7 executive report metrics across multiple chart types.',
+        bn: 'একাধিক চার্ট টাইপসহ ৭ ধরনের এক্সিকিউটিভ রিপোর্ট মেট্রিক।',
+      },
+      {
+        en: 'Gemini AI automated pipeline health analysis and growth recommendations.',
+        bn: 'Gemini AI দ্বারা স্বয়ংক্রিয় পাইপলাইন স্বাস্থ্য বিশ্লেষণ ও পরামর্শ।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Select report metrics, view interactive charts, click "Generate AI Insights" for executive summaries, or export reports to PDF.',
+        bn: 'রিপোর্ট মেট্রিক সিলেক্ট করুন, চার্ট দেখুন, "Generate AI Insights" এ ক্লিক করে এআই বিশ্লেষণ নিন অথবা PDF এক্সপোর্ট করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '11. Workflow Automations Engine (/automations)', bn: '১১. ওয়ার্কফ্লো অটোমেশন ইঞ্জিন (/automations)' },
+    route: '/automations',
+    uiMockupDesc: {
+      en: 'Rule builder interface showing Trigger -> Condition -> Action flows, active toggles, and execution logs history.',
+      bn: 'ট্রিগার -> কন্ডিশন -> অ্যাকশন ফ্লো দেখানো রুল বিল্ডার ইন্টারফেস এবং এক্সিকিউশন লগ হিস্ট্রি।',
+    },
+    features: [
+      {
+        en: 'Automated triggers on contact creation, deal stage changes, or task completion.',
+        bn: 'কন্টাক্ট তৈরি, ডিল স্টেজ পরিবর্তন বা টাস্ক সমাপ্তির ওপর অটোমেটেড ট্রিগার।',
+      },
+      {
+        en: 'Actions: Create task, assign owner, add tag, send notification, or log activity.',
+        bn: 'অ্যাকশন: টাস্ক তৈরি, ওনার অ্যাসাইন, ট্যাগ যোগ বা নোটিফিকেশন পাঠানো।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Create automation rules to eliminate repetitive manual data entry and keep your team aligned.',
+        bn: 'রিপিটেটিভ ম্যানুয়াল কাজ কমানোর জন্য অটোমেশন রুল তৈরি করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '12. Integrations & SSRF Webhooks (/integrations)', bn: '১২. ইন্টিগ্রেশন ও SSRF ওয়েববুক (/integrations)' },
+    route: '/integrations',
+    uiMockupDesc: {
+      en: 'Integration catalog cards (Webhooks, Slack, Gmail, Calendar, API) with configuration modals and webhook test dispatcher.',
+      bn: 'কনফিগারেশন মোডাল ও ওয়েববুক টেস্ট ডিসপ্যাচারসহ ইন্টিগ্রেশন ক্যাটালগ কার্ড।',
+    },
+    features: [
+      {
+        en: 'Outbound webhook dispatcher protected against Server-Side Request Forgery (SSRF).',
+        bn: 'SSRF সুরক্ষা সহ আউটবাউন্ড ওয়েববুক ডিসপ্যাচার।',
+      },
+      {
+        en: 'API key management and developer webhook payload logs.',
+        bn: 'এপিআই কী ম্যানেজমেন্ট এবং ডেভেলপার ওয়েববুক পেলোড লগ।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Configure outbound webhooks to sync CRM events with external services safely.',
+        bn: 'বাইরের সার্ভিসের সাথে CRM ইভেন্ট সিঙ্ক করতে ওয়েববুক কনফিগার করুন।',
+      },
+    ],
+  },
+  {
+    pageName: { en: '13. Workspace Settings & RBAC Management (/settings)', bn: '১৩. ওয়ার্কস্পেস সেটিংস ও RBAC ম্যানেজমেন্ট (/settings)' },
+    route: '/settings',
+    uiMockupDesc: {
+      en: 'Tabbed settings interface: Workspace Profile, Team Members table with role dropdowns, Invite Members modal, Custom Attributes manager, and Security Audit Logs.',
+      bn: 'ট্যাবড সেটিংস ইন্টারফেস: ওয়ার্কস্পেস প্রোফাইল, টিম মেম্বার টেবিল, ইনভাইট মেম্বার মোডাল, কাস্টম ফিল্ড ম্যানেজার এবং অডিট লগ।',
+    },
+    features: [
+      {
+        en: '5-tier RBAC role assignment (Owner, Admin, Manager, Member, Viewer).',
+        bn: '৫-স্তরের RBAC রোল অ্যাসাইনমেন্ট।',
+      },
+      {
+        en: 'Email-locked invitation flow and member removal.',
+        bn: 'ইমেইল-লকড ইনভাইটেশন ফ্লো এবং মেম্বার রিমুভাল।',
+      },
+      {
+        en: 'Custom attribute schema manager for extending CRM data models.',
+        bn: 'CRM ডেটা মডেল প্রসারিত করার জন্য কাস্টম অ্যাট্রিবিউট স্কিমা ম্যানেজার।',
+      },
+    ],
+    howToUse: [
+      {
+        en: 'Manage your team, invite new colleagues, assign permissions, and customize data attributes.',
+        bn: 'আপনার টিম ম্যানেজ করুন, নতুন কলিগদের ইনভাইট করুন, পার্মিশন সেট করুন এবং কাস্টম ফিল্ড কাস্টমাইজ করুন।',
+      },
+    ],
+  },
+];
 
 export const TECH_STACK: { layer: BilingualText; stack: string; purpose: BilingualText }[] = [
   {
@@ -271,8 +626,8 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
         bn: 'ওয়েববুকে SSRF প্রতিরোধ, রেট লিমিটিং, Zod ভ্যালিডেশন এবং ইনডেক্স-নিরাপদ Firestore কোয়েরি অপ্টিমাইজেশন।',
       },
       {
-        en: 'LocalStorage-backed Instant Demo Sandbox featuring Owner Md. Ziad Hossain plus Manager, Member, and Viewer personas.',
-        bn: 'Owner হিসেবে Md. Ziad Hossain সহ Manager, Member এবং Viewer রোল টেস্ট করার জন্য সম্পূর্ণ ডেমো স্যান্ডবক্স।',
+        en: 'LocalStorage-backed Instant Demo Sandbox featuring Owner Md. Ziad Hossain, Managers Al Fahad Bin Onick & Md. Masudur Rahman, plus Member and Viewer personas.',
+        bn: 'Owner হিসেবে Md. Ziad Hossain এবং ম্যানেজার হিসেবে Al Fahad Bin Onick ও Md. Masudur Rahman সহ সম্পূর্ণ ডেমো স্যান্ডবক্স।',
       },
     ],
   },
@@ -315,8 +670,8 @@ export const VIVA_QA: VivaQuestionItem[] = [
       bn: 'এই সিস্টেমের ব্যবহারকারী কারা এবং ওয়ার্কস্পেসের ৫টি রোল কী কী?',
     },
     answer: {
-      en: 'Target users are B2B sales teams, revenue operations (RevOps), founders, and account managers. The 5 workspace roles are Owner (e.g., Md. Ziad Hossain in the demo), Admin, Manager, Member, and Viewer—each with progressively scoped permissions enforced in both React UI and Firestore Security Rules.',
-      bn: 'B2B সেলস টিম, রেভিনিউ অপারেশনস, ফাউন্ডার এবং অ্যাকাউন্ট ম্যানেজাররা এর মূল ব্যবহারকারী। এখানে ৫টি রোল আছে: Owner (ডেমোতে Md. Ziad Hossain), Admin, Manager, Member এবং Viewer—যাদের ক্ষমতা ফ্রন্টএন্ড এবং Firestore Security Rules উভয় জায়গাতেই নিয়ন্ত্রিত।',
+      en: 'Target users are B2B sales teams, revenue operations (RevOps), founders, and account managers. The 5 workspace roles are Owner (Md. Ziad Hossain in the demo), Admin, Managers (Al Fahad Bin Onick & Md. Masudur Rahman), Member, and Viewer—each with progressively scoped permissions enforced in both React UI and Firestore Security Rules.',
+      bn: 'B2B সেলস টিম, রেভিনিউ অপারেশনস, ফাউন্ডার এবং অ্যাকাউন্ট ম্যানেজাররা এর মূল ব্যবহারকারী। এখানে ৫টি রোল আছে: Owner (Md. Ziad Hossain), Admin, Manager (Al Fahad Bin Onick ও Md. Masudur Rahman), Member এবং Viewer—যাদের ক্ষমতা ফ্রন্টএন্ড এবং Firestore Security Rules উভয় জায়গাতেই নিয়ন্ত্রিত।',
     },
   },
   {
@@ -468,7 +823,7 @@ export const VIVA_QA: VivaQuestionItem[] = [
     category: { en: 'AI Integration', bn: 'AI ইন্টিগ্রেশন' },
     question: {
       en: 'How is Google Gemini AI integrated and how do you guarantee structured UI responses?',
-      bn: 'Google Gemini AI কীভাবে ইন্টিগ্রেট করা হয়েছে এবং আউটপুট ফরম্যাট কীভাবে নিশ্চিত করা হয়?',
+      bn: 'Google Gemini AI কীভাবে ইন্টিগ্রেশন করা হয়েছে এবং আউটপুট ফরম্যাট কীভাবে নিশ্চিত করা হয়?',
     },
     answer: {
       en: 'We use the official @google/genai SDK on the server with model gemini-4-hydrogen. Every AI endpoint (/api/ai/brief, /api/ai/email-draft, /api/ai/pipeline-insights) configures responseMimeType: "application/json" and a strict responseSchema (Type.OBJECT / Type.ARRAY) so Gemini always returns predictable JSON fields ready for React rendering.',
@@ -519,44 +874,44 @@ export const VIVA_QA: VivaQuestionItem[] = [
       bn: 'CSV ইমপোর্ট, এক্সপোর্ট এবং ডুপ্লিকেট কন্টাক্ট মার্জ কীভাবে কাজ করে?',
     },
     answer: {
-      en: 'parseCsv parses quoted CSV cells safely on the client, maps columns (name, email, phone, company, status), auto-links matching Companies, and persists contacts. Duplicate detection groups contacts sharing the same normalized email or full name, and Merge consolidates missing details/tags into the primary contact while deleting the duplicate.',
-      bn: 'parseCsv ফাংশন কোটেশনসহ CSV ডেটা নিরাপদে পার্স করে, কোম্পানির সাথে লিঙ্ক করে এবং ডেটাবেসে সেভ করে। ডুপ্লিকেট ডিটেকশন একই ইমেইল বা নামের কন্টাক্ট চিহ্নিত করে এবং মার্জ অপশন দুটির তথ্য একত্র করে ডুপ্লিকেটটি মুছে দেয়।',
+      en: 'parseCsv parses quoted CSV cells safely on the client, maps columns (name, email, phone, company, status), auto-links matching Companies, and persists contacts. Duplicate detection groups contacts sharing the same normalized email or phone, allowing users to review and merge records cleanly.',
+      bn: 'parseCsv ক্লায়েন্টে নিরাপদে CSV পার্স করে, কলাম ম্যাপিং করে এবং কোম্পানি লিঙ্ক করে। ডুপ্লিকেট ডিটেকশন একই ইমেইল বা ফোন নম্বরযুক্ত কন্টাক্টগুলোকে চিহ্নিত করে মার্জ করার সুযোগ দেয়।',
     },
   },
   {
     id: 20,
-    category: { en: 'Demo Sandbox & Reliability', bn: 'ডেমো স্যান্ডবক্স ও নির্ভরযোগ্যতা' },
+    category: { en: 'Deployment & Operations', bn: 'ডিপ্লয়মেন্ট ও অপারেশন' },
     question: {
-      en: 'How does the Instant Demo Account system work without polluting the production Firestore database?',
-      bn: 'প্রোডাকশন Firestore ডেটাবেস নষ্ট না করে ইনস্ট্যান্ট ডেমো অ্যাকাউন্ট কীভাবে কাজ করে?',
+      en: 'How is Kestrel CRM deployed and maintained in production?',
+      bn: 'প্রোডাকশনে Kestrel CRM কীভাবে ডিপ্লয় ও পরিচালিত হয়?',
     },
     answer: {
-      en: 'Demo accounts (starting with Owner Md. Ziad Hossain, plus Manager, Member, and Viewer) operate inside a dedicated localStorage-backed store (demoStore.ts) with workspace ID ws_acme_demo_sandbox. Every service function in crmService.ts checks isDemoWorkspaceId() and routes reads/writes to demoStore instead of Firestore, while WorkspaceContext locks real Firestore listeners when isDemoMode is true.',
-      bn: 'ডেমো অ্যাকাউন্টগুলো (ওনার Md. Ziad Hossain সহ ৪টি রোল) localStorage-ভিত্তিক demoStore.ts-এ চলে। crmService.ts প্রতিটি অপারেশনে isDemoWorkspaceId() চেক করে ডেমো মোডে সব ডেটা লোকাল স্যান্ডবক্সে রাখে, ফলে আসল Firestore ডেটাবেসে কোনো প্রভাব পড়ে না।',
+      en: 'The app is configured for Google Cloud Run / AI Studio hosting. npm run build bundles the React SPA into static assets, while node server.ts serves the Express backend, API routes, and static frontend middleware on port 3000 with zero external dependency leaks.',
+      bn: 'অ্যাপটি Google Cloud Run / AI Studio হোস্টিংয়ের জন্য কনফিগার করা হয়েছে। npm run build দিয়ে ফ্রন্টএন্ড বিল্ড করা হয় এবং node server.ts দিয়ে Express ব্যাকএন্ড ও স্টাফিক ফাইল পরিবেশিত হয়।',
     },
   },
   {
     id: 21,
-    category: { en: 'Demo Sandbox & Reliability', bn: 'ডেমো স্যান্ডবক্স ও নির্ভরযোগ্যতা' },
+    category: { en: 'Deployment & Operations', bn: 'ডিপ্লয়মেন্ট ও অপারেশন' },
     question: {
-      en: 'How does the application handle errors, React crashes, and member role synchronization?',
-      bn: 'অ্যাপ্লিকেশনটি এরর হ্যান্ডলিং, ক্র্যাশ প্রতিরোধ এবং মেম্বার রোল সিঙ্ক কীভাবে করে?',
+      en: 'How do you test and verify code quality before final submission?',
+      bn: 'চূড়ান্ত সাবমিশনের আগে কোডের মান কীভাবে যাচাই করা হয়?',
     },
     answer: {
-      en: 'A top-level ErrorBoundary catches unexpected render errors and formats Firestore JSON diagnostics cleanly. Async actions use try/catch with getFriendlyErrorMessage() + Sonner toast notifications. Member role updates and removals use Firestore writeBatch to atomically update both /workspaces/{ws}/members/{uid} and /users/{uid}/memberships/{ws}.',
-      bn: 'ErrorBoundary যেকোনো রেন্ডার ক্র্যাশ ধরে ইউজার-ফ্রেন্ডলি বার্তা দেখায়। অ্যাসিঙ্ক অ্যাকশনে try/catch ও toast.error ব্যবহৃত হয় এবং মেম্বার রোল পরিবর্তন বা রিমুভ করার সময় writeBatch দিয়ে দুটি কালেকশন একসাথে আপডেট করা হয়।',
+      en: 'We run compile_applet and lint_applet (tsc --noEmit) in tandem to verify zero TypeScript compilation errors, missing imports, or incorrect hook orders across all 18 pages and components.',
+      bn: 'আমরা compile_applet এবং lint_applet (tsc --noEmit) চালিয়ে নিশ্চিত করি যেন কোডে কোনো টাইপস্ক্রিপ্ট এরর বা মিসিং ইমপোর্ট না থাকে।',
     },
   },
   {
     id: 22,
-    category: { en: 'Deployment & Performance', bn: 'ডিপ্লয়মেন্ট ও পারফরম্যান্স' },
+    category: { en: 'Deployment & Operations', bn: 'ডিপ্লয়মেন্ট ও অপারেশন' },
     question: {
-      en: 'How is Kestrel CRM built and deployed to Google Cloud Run?',
-      bn: 'Kestrel CRM কীভাবে বিল্ড হয় এবং Google Cloud Run-এ ডিপ্লয় করা হয়?',
+      en: 'What makes Kestrel CRM an exceptional enterprise-ready product?',
+      bn: 'কী কারণে Kestrel CRM একটি অসাধারণ এন্টারপ্রাইজ-মানের প্রজেক্ট?',
     },
     answer: {
-      en: 'Running npm run build invokes Vite to bundle the React client into dist/ (and copy static assets/public PDFs). In production (NODE_ENV=production), node server.ts serves dist/ statically, handles SPA fallback routing (* -> index.html), exposes /api/* endpoints on port 3000 (or process.env.PORT), and connects to Cloud Firestore with deployed firestore.rules.',
-      bn: 'npm run build কমান্ডটি Vite দিয়ে ক্লায়েন্ট কোড dist/ ফোল্ডারে বান্ডেল করে। প্রোডাকশনে node server.ts স্ট্যাটিক ফাইল সার্ভ করে, স্পা রাউটিং পরিচালনা করে এবং পোর্ট ৩০০০-এ /api/* এন্ডপয়েন্ট চালু রাখে।',
+      en: 'It combines high-performance React SPA architecture with Firestore multi-tenancy, strict backend security rules, SSRF-guarded webhooks, server-verified JWT authentication, automated workflow triggers, Google Gemini AI integration, and a bilingual project guide that serves both technical and business stakeholders.',
+      bn: 'এটি হাই-পারফরম্যান্স React SPA আর্কিটেকচার, Firestore মাল্টি-টেন্যান্ট, কঠোর সিকিউরিটি রুলস, SSRF-সুরক্ষিত ওয়েববুক, Gemini AI ইন্টিগ্রেশন এবং দুই ভাষার বিস্তারিত ডকুমেন্টেশনকে একসাথে যুক্ত করেছে।',
     },
   },
 ];
