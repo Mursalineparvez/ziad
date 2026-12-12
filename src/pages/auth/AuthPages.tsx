@@ -119,7 +119,11 @@ function UnauthorizedDomainAlert() {
         <div className="space-y-1">
           <div className="font-semibold">Authorize this domain in Firebase Auth</div>
           <p className="text-rose-700 dark:text-rose-300 leading-relaxed">
-            Google Sign-In requires your current domain to be allowlisted in Firebase Console &rarr; Authentication &rarr; Settings &rarr; Authorized domains:
+            In Firebase Console, make sure project{' '}
+            <code className="font-mono font-semibold bg-rose-100 dark:bg-rose-900/60 px-1 py-0.5 rounded">
+              {firebaseConfig.projectId}
+            </code>{' '}
+            is selected, then go to Authentication &rarr; Settings &rarr; Authorized domains and add:
           </p>
         </div>
       </div>
