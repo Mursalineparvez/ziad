@@ -32,7 +32,7 @@ import {
 } from '@/src/types/crm';
 
 export const DEMO_SANDBOX_WS_ID = 'ws_acme_demo_sandbox';
-const DEMO_STORAGE_KEY = 'kestrel_demo_sandbox_v2';
+const DEMO_STORAGE_KEY = 'kestrel_demo_sandbox_v3';
 
 export interface DemoAccount {
   uid: string;
@@ -60,7 +60,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     jobTitle: 'Enterprise Sales Director',
     role: 'manager',
     roleSummary: 'Manage pipeline stages, custom fields, and delete records',
-    photoURL: '/src/assets/images/avatar_executive_man_1797048103012.jpg',
   },
   {
     uid: 'demo_priya_member',
@@ -69,7 +68,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     jobTitle: 'Senior Account Executive',
     role: 'member',
     roleSummary: 'Create and update contacts, companies, deals, tasks, and notes',
-    photoURL: '/src/assets/images/avatar_executive_woman_1797048103121.jpg',
   },
   {
     uid: 'demo_taylor_viewer',
@@ -261,7 +259,6 @@ function createInitialDemoState(): DemoWorkspaceState {
       fullName: 'Claire Donovan',
       firstName: 'Claire',
       lastName: 'Donovan',
-      photoURL: '/src/assets/images/avatar_executive_woman_1797048103121.jpg',
       email: 'claire.donovan@vanguardcloud.example.com',
       phone: '+1 (415) 555-0142',
       jobTitle: 'VP of Revenue Systems',
@@ -285,7 +282,6 @@ function createInitialDemoState(): DemoWorkspaceState {
       fullName: 'Devon Albright',
       firstName: 'Devon',
       lastName: 'Albright',
-      photoURL: '/src/assets/images/avatar_executive_man_1797048103012.jpg',
       email: 'd.albright@northstar.example.com',
       phone: '+1 (212) 555-0198',
       jobTitle: 'Head of Institutional Partnerships',
@@ -308,7 +304,6 @@ function createInitialDemoState(): DemoWorkspaceState {
       fullName: 'Ananya Rao',
       firstName: 'Ananya',
       lastName: 'Rao',
-      photoURL: '/src/assets/images/avatar_founder_portrait_1797048102706.jpg',
       email: 'ananya@heliosrobotics.example.com',
       phone: '+1 (512) 555-0164',
       jobTitle: 'Co-Founder & COO',
