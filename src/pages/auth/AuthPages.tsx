@@ -84,6 +84,11 @@ function mapFirebaseAuthError(err: unknown): { message: string; showProviderHelp
   if (raw.includes('auth/popup-closed-by-user')) {
     return { message: 'Sign-in popup was closed before completing authentication.' };
   }
+  if (raw.includes('auth/unauthorized-domain')) {
+    return {
+      message: 'This domain is not yet authorized in Firebase Auth. Add this domain under Firebase Console > Authentication > Settings > Authorized domains, or use Instant Demo Accounts.',
+    };
+  }
   return { message: raw };
 }
 
