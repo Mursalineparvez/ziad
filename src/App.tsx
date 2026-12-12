@@ -29,6 +29,7 @@ import { ReportsPage } from '@/src/pages/ReportsPage';
 import { AutomationsPage } from '@/src/pages/AutomationsPage';
 import { IntegrationsPage } from '@/src/pages/IntegrationsPage';
 import { SettingsPage } from '@/src/pages/SettingsPage';
+import { ProjectGuidePage } from '@/src/pages/ProjectGuidePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -114,6 +115,7 @@ export default function App() {
                     }
                   />
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/project-guide" element={<ProjectGuidePage />} />
 
                   <Route
                     path="/dashboard"

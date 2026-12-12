@@ -175,9 +175,39 @@ export function LoginPage() {
         </div>
       </div>
 
-      <p className="text-xs text-slate-400 dark:text-slate-500 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
-        Demo accounts run in a local sandbox workspace so you can test every role safely without affecting live database records.
-      </p>
+      <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <p className="text-xs text-slate-400 dark:text-slate-500">
+          Demo accounts run in a local sandbox workspace so you can test every role safely without affecting live database records.
+        </p>
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <Link to="/project-guide" className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+            Project Guide, Roadmap &amp; Viva Q&amp;A (EN / বাংলা)
+          </Link>
+          <span className="text-slate-300 dark:text-slate-700">·</span>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await fetch('/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf');
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Kestrel-CRM-Viva-Roadmap-EN-BN.pdf';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              } catch {
+                window.open('/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf', '_blank');
+              }
+            }}
+            className="font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer bg-transparent border-0 p-0"
+          >
+            Download Bilingual PDF
+          </button>
+        </div>
+      </div>
     </div>
   );
 
@@ -423,6 +453,7 @@ export function ForgotPasswordPage() {
 export function EmailVerificationGate() {
   const { user, resendVerification, refreshUser, logout } = useAuth();
   const [checking, setChecking] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const handleCheck = async () => {
     setChecking(true);
@@ -433,8 +464,22 @@ export function EmailVerificationGate() {
       } else {
         toast.info('Email is not verified yet. Please click the link in your inbox.');
       }
+    } catch (err) {
+      toast.error(mapFirebaseAuthError(err).message);
     } finally {
       setChecking(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    try {
+      await resendVerification();
+      toast.success('Verification email resent.');
+    } catch (err) {
+      toast.error(mapFirebaseAuthError(err).message);
+    } finally {
+      setResending(false);
     }
   };
 
@@ -451,18 +496,12 @@ export function EmailVerificationGate() {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <Button onClick={handleCheck} disabled={checking} className="w-full">
+          <Button onClick={handleCheck} disabled={checking || resending} className="w-full">
             <ShieldCheck className="w-4 h-4" />
             {checking ? 'Checking...' : "I've Verified — Refresh Status"}
           </Button>
-          <Button
-            variant="outline"
-            onClick={async () => {
-              await resendVerification();
-              toast.success('Verification email resent.');
-            }}
-          >
-            Resend Verification Email
+          <Button variant="outline" onClick={handleResend} disabled={resending || checking}>
+            {resending ? 'Sending...' : 'Resend Verification Email'}
           </Button>
           <Button variant="ghost" onClick={logout}>
             Sign Out

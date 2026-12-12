@@ -27,7 +27,7 @@ import {
   evaluateAndRunAutomations,
   updateAutomation,
 } from '@/src/services/crmService';
-import { canManage, canWrite, formatRelativeTime } from '@/src/lib/utils';
+import { canManage, canWrite, formatRelativeTime, getFriendlyErrorMessage } from '@/src/lib/utils';
 import type {
   Automation,
   AutomationAction,
@@ -696,9 +696,13 @@ export function AutomationsPage() {
         confirmLabel="Delete"
         onConfirm={async () => {
           if (activeWorkspaceId && deleteTarget) {
-            await deleteAutomation(activeWorkspaceId, deleteTarget.id);
-            toast.success('Automation deleted.');
-            setDeleteTarget(null);
+            try {
+              await deleteAutomation(activeWorkspaceId, deleteTarget.id);
+              toast.success('Automation deleted.');
+              setDeleteTarget(null);
+            } catch (err) {
+              toast.error(getFriendlyErrorMessage(err, 'Failed to delete automation.'));
+            }
           }
         }}
       />

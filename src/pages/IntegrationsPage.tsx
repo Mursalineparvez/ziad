@@ -18,7 +18,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { useWorkspace } from '@/src/contexts/WorkspaceContext';
 import { apiService, type IntegrationCapabilities } from '@/src/services/apiService';
 import { upsertIntegrationConfig } from '@/src/services/crmService';
-import { formatRelativeTime, isAdminRole } from '@/src/lib/utils';
+import { formatRelativeTime, getFriendlyErrorMessage, isAdminRole } from '@/src/lib/utils';
 
 export function IntegrationsPage() {
   const { user, profile, isDemoMode } = useAuth();
@@ -47,16 +47,22 @@ export function IntegrationsPage() {
   const webhookConfig = integrations.find((i) => i.id === 'webhook' || i.provider === 'Custom Webhooks');
 
   const refreshCapabilities = async () => {
-    if (isDemoMode) {
-      setLoadingCaps(false);
-      return;
-    }
     setLoadingCaps(true);
     try {
-      const caps = await apiService.getIntegrationCapabilities();
-      setCapabilities(caps);
+      if (isDemoMode) {
+        const health = await apiService.getPublicHealth();
+        setCapabilities({
+          gemini: { configured: health.geminiConfigured, model: 'gemini-4-hydrogen' },
+          webhooks: { configured: true },
+          googleWorkspace: { configured: false, requiredEnvVars: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] },
+          slack: { configured: false, requiredEnvVars: ['SLACK_WEBHOOK_URL'] },
+        });
+      } else {
+        const caps = await apiService.getIntegrationCapabilities();
+        setCapabilities(caps);
+      }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to check server integration status.');
+      toast.error(getFriendlyErrorMessage(err, 'Unable to check server integration status.'));
     } finally {
       setLoadingCaps(false);
     }
@@ -64,7 +70,7 @@ export function IntegrationsPage() {
 
   useEffect(() => {
     refreshCapabilities();
-  }, []);
+  }, [isDemoMode]);
 
   useEffect(() => {
     if (webhookConfig?.webhookUrl) {
@@ -91,7 +97,7 @@ export function IntegrationsPage() {
       toast.success('Webhook endpoint saved.');
       setWebhookModalOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save webhook configuration.');
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save webhook configuration.'));
     } finally {
       setSavingWebhook(false);
     }
@@ -105,6 +111,40 @@ export function IntegrationsPage() {
     }
     setTestingWebhook(true);
     setTestResult(null);
+
+    if (isDemoMode) {
+      try {
+        const parsed = new URL(targetUrl);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          throw new Error('Webhook URL must use HTTPS or HTTP.');
+        }
+        const simulated = { delivered: true, statusCode: 200, latencyMs: 42 };
+        setTestResult(simulated);
+        if (activeWorkspaceId && user && isAdmin) {
+          await upsertIntegrationConfig(
+            activeWorkspaceId,
+            {
+              id: 'webhook',
+              provider: 'Custom Webhooks',
+              status: 'connected',
+              webhookUrl: targetUrl,
+              config: { subscribedEvent: webhookEvent },
+              lastSyncAt: new Date().toISOString(),
+            },
+            { uid: user.uid, name: actorName }
+          );
+        }
+        toast.info('Demo sandbox simulated webhook check (HTTP 200). Sign in with Google or Email to send real HTTP requests.');
+      } catch (err) {
+        const msg = getFriendlyErrorMessage(err, 'Enter a valid webhook URL.');
+        setTestResult({ delivered: false, error: msg });
+        toast.error(msg);
+      } finally {
+        setTestingWebhook(false);
+      }
+      return;
+    }
+
     try {
       const result = await apiService.dispatchWebhook({
         url: targetUrl,
@@ -138,20 +178,24 @@ export function IntegrationsPage() {
         toast.error(`Endpoint responded with HTTP ${result.statusCode}.`);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Webhook test failed.';
+      const msg = getFriendlyErrorMessage(err, 'Webhook test failed.');
       setTestResult({ delivered: false, error: msg });
       if (activeWorkspaceId && user && isAdmin) {
-        await upsertIntegrationConfig(
-          activeWorkspaceId,
-          {
-            id: 'webhook',
-            provider: 'Custom Webhooks',
-            status: 'error',
-            webhookUrl: targetUrl,
-            lastError: msg,
-          },
-          { uid: user.uid, name: actorName }
-        );
+        try {
+          await upsertIntegrationConfig(
+            activeWorkspaceId,
+            {
+              id: 'webhook',
+              provider: 'Custom Webhooks',
+              status: 'error',
+              webhookUrl: targetUrl,
+              lastError: msg,
+            },
+            { uid: user.uid, name: actorName }
+          );
+        } catch {
+          // Do not mask primary webhook error if saving status also fails
+        }
       }
       toast.error(msg);
     } finally {

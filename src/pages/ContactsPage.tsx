@@ -25,7 +25,7 @@ import {
 } from '@/src/components/ui/primitives';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useWorkspace } from '@/src/contexts/WorkspaceContext';
-import { canManage, canWrite, exportToCsv, formatShortDate, parseCsv } from '@/src/lib/utils';
+import { canManage, canWrite, exportToCsv, formatShortDate, parseCsv, toDate } from '@/src/lib/utils';
 import { createContact, deleteContact, saveView, updateContact } from '@/src/services/crmService';
 import type { Contact, ContactStatus, ViewFilterRule } from '@/src/types/crm';
 
@@ -79,6 +79,7 @@ export function ContactsPage() {
   const [formTags, setFormTags] = useState('');
   const [formCustom, setFormCustom] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const contactAttrs = useMemo(
     () => customAttributes.filter((a) => a.entityType === 'contact'),
@@ -145,20 +146,20 @@ export function ContactsPage() {
           editing.id,
           {
             fullName: formName,
-            firstName: parts[0],
-            lastName: parts.slice(1).join(' ') || undefined,
-            email: formEmail || undefined,
-            phone: formPhone || undefined,
-            jobTitle: formJob || undefined,
-            companyId: company?.id,
-            companyName: company?.name,
-            location: formLocation || undefined,
-            website: formWebsite || undefined,
-            linkedinUrl: formLinkedin || undefined,
-            source: formSource || undefined,
+            firstName: parts[0] || '',
+            lastName: parts.slice(1).join(' '),
+            email: formEmail,
+            phone: formPhone,
+            jobTitle: formJob,
+            companyId: company?.id || '',
+            companyName: company?.name || '',
+            location: formLocation,
+            website: formWebsite,
+            linkedinUrl: formLinkedin,
+            source: formSource,
             status: formStatus,
             tags,
-            customAttributes: Object.keys(formCustom).length ? formCustom : undefined,
+            customAttributes: Object.keys(formCustom).length ? formCustom : {},
           },
           { uid: user.uid, name: actorName }
         );
@@ -213,23 +214,30 @@ export function ContactsPage() {
   }, [contacts]);
 
   const handleMergeGroup = async (group: Contact[]) => {
-    if (!activeWorkspaceId || !user || group.length < 2) return;
-    const [primary, ...rest] = group;
-    const mergedTags = Array.from(new Set(group.flatMap((g) => g.tags || [])));
-    const patch: Partial<Contact> = {
-      email: primary.email || rest.find((r) => r.email)?.email,
-      phone: primary.phone || rest.find((r) => r.phone)?.phone,
-      jobTitle: primary.jobTitle || rest.find((r) => r.jobTitle)?.jobTitle,
-      companyId: primary.companyId || rest.find((r) => r.companyId)?.companyId,
-      companyName: primary.companyName || rest.find((r) => r.companyName)?.companyName,
-      location: primary.location || rest.find((r) => r.location)?.location,
-      tags: mergedTags,
-    };
-    await updateContact(activeWorkspaceId, primary.id, patch, { uid: user.uid, name: actorName });
-    for (const dup of rest) {
-      await deleteContact(activeWorkspaceId, dup.id);
+    if (!activeWorkspaceId || !user || group.length < 2 || saving) return;
+    setSaving(true);
+    try {
+      const [primary, ...rest] = group;
+      const mergedTags = Array.from(new Set(group.flatMap((g) => g.tags || [])));
+      const patch: Partial<Contact> = {
+        email: primary.email || rest.find((r) => r.email)?.email,
+        phone: primary.phone || rest.find((r) => r.phone)?.phone,
+        jobTitle: primary.jobTitle || rest.find((r) => r.jobTitle)?.jobTitle,
+        companyId: primary.companyId || rest.find((r) => r.companyId)?.companyId,
+        companyName: primary.companyName || rest.find((r) => r.companyName)?.companyName,
+        location: primary.location || rest.find((r) => r.location)?.location,
+        tags: mergedTags,
+      };
+      await updateContact(activeWorkspaceId, primary.id, patch, { uid: user.uid, name: actorName });
+      for (const dup of rest) {
+        await deleteContact(activeWorkspaceId, dup.id);
+      }
+      toast.success(`Merged ${group.length} duplicate records into ${primary.fullName}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to merge duplicate contacts.');
+    } finally {
+      setSaving(false);
     }
-    toast.success(`Merged ${group.length} duplicate records into ${primary.fullName}.`);
   };
 
   const filtered = useMemo(() => {
@@ -259,12 +267,15 @@ export function ContactsPage() {
         if (sortField === 'fullName') return a.fullName.localeCompare(b.fullName) * dir;
         if (sortField === 'companyName') return (a.companyName || '').localeCompare(b.companyName || '') * dir;
         if (sortField === 'status') return a.status.localeCompare(b.status) * dir;
-        return 0;
+        const at = toDate(a.createdAt)?.getTime() || 0;
+        const bt = toDate(b.createdAt)?.getTime() || 0;
+        return (at - bt) * dir;
       });
   }, [contacts, search, statusFilter, filters, filterLogic, sortField, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const toggleSort = (field: typeof sortField) => {
     if (sortField === field) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -277,36 +288,49 @@ export function ContactsPage() {
   const handleImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeWorkspaceId || !user) return;
-    const text = await file.text();
-    const rows = parseCsv(text);
-    if (rows.length === 0) {
-      toast.error('CSV file is empty or missing headers.');
-      return;
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const rows = parseCsv(text);
+      if (rows.length === 0) {
+        toast.error('CSV file is empty or missing headers.');
+        return;
+      }
+      let count = 0;
+      for (const row of rows.slice(0, 50)) {
+        const fullName = row['Full Name'] || row['fullName'] || row['name'] || row['Name'] || `${row['First Name'] || ''} ${row['Last Name'] || ''}`.trim();
+        if (!fullName) continue;
+        const rawCompany = (row['Company'] || row['company'] || '').trim();
+        const matchedCompany = rawCompany
+          ? companies.find((c) => c.name.trim().toLowerCase() === rawCompany.toLowerCase())
+          : undefined;
+        await createContact(
+          activeWorkspaceId,
+          {
+            fullName,
+            email: row['Email'] || row['email'] || undefined,
+            phone: row['Phone'] || row['phone'] || undefined,
+            jobTitle: row['Job Title'] || row['title'] || undefined,
+            companyId: matchedCompany?.id,
+            companyName: matchedCompany?.name || rawCompany || undefined,
+            location: row['Location'] || row['location'] || undefined,
+            ownerId: user.uid,
+            ownerName: actorName,
+            status: 'lead',
+            tags: ['csv-import'],
+          },
+          { uid: user.uid, name: actorName }
+        );
+        count++;
+      }
+      toast.success(`Imported ${count} contacts.`);
+      setImportOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to import CSV contacts.');
+    } finally {
+      setImporting(false);
+      e.target.value = '';
     }
-    let count = 0;
-    for (const row of rows.slice(0, 50)) {
-      const fullName = row['Full Name'] || row['fullName'] || row['name'] || row['Name'] || `${row['First Name'] || ''} ${row['Last Name'] || ''}`.trim();
-      if (!fullName) continue;
-      await createContact(
-        activeWorkspaceId,
-        {
-          fullName,
-          email: row['Email'] || row['email'] || undefined,
-          phone: row['Phone'] || row['phone'] || undefined,
-          jobTitle: row['Job Title'] || row['title'] || undefined,
-          companyName: row['Company'] || row['company'] || undefined,
-          location: row['Location'] || row['location'] || undefined,
-          ownerId: user.uid,
-          ownerName: actorName,
-          status: 'lead',
-          tags: ['csv-import'],
-        },
-        { uid: user.uid, name: actorName }
-      );
-      count++;
-    }
-    toast.success(`Imported ${count} contacts.`);
-    setImportOpen(false);
   };
 
   return (
@@ -431,11 +455,15 @@ export function ContactsPage() {
                 type="button"
                 onClick={async () => {
                   if (!activeWorkspaceId || !user) return;
-                  for (const id of selectedIds) {
-                    await updateContact(activeWorkspaceId, id, { status: 'customer' }, { uid: user.uid, name: actorName });
+                  try {
+                    for (const id of selectedIds) {
+                      await updateContact(activeWorkspaceId, id, { status: 'customer' }, { uid: user.uid, name: actorName });
+                    }
+                    setSelectedIds(new Set());
+                    toast.success('Updated selected contacts to Customer.');
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'Failed to update selected contacts.');
                   }
-                  setSelectedIds(new Set());
-                  toast.success('Updated selected contacts to Customer.');
                 }}
                 className="underline hover:text-indigo-100 cursor-pointer"
               >
@@ -592,14 +620,14 @@ export function ContactsPage() {
             {/* Pagination */}
             <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
               <span className="tabular-nums">
-                Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}
+                Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filtered.length)} of {filtered.length}
               </span>
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
                   Previous
                 </Button>
-                <span className="tabular-nums">Page {page} of {totalPages}</span>
-                <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                <span className="tabular-nums">Page {currentPage} of {totalPages}</span>
+                <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>
                   Next
                 </Button>
               </div>
@@ -805,13 +833,17 @@ export function ContactsPage() {
                 size="sm"
                 onClick={async () => {
                   if (!activeWorkspaceId || !user || !viewName.trim()) return;
-                  await saveView(
-                    activeWorkspaceId,
-                    { scope: 'contacts', name: viewName, filters, filterLogic, isShared: true },
-                    { uid: user.uid }
-                  );
-                  setViewName('');
-                  toast.success('Saved view created.');
+                  try {
+                    await saveView(
+                      activeWorkspaceId,
+                      { scope: 'contacts', name: viewName, filters, filterLogic, isShared: true },
+                      { uid: user.uid }
+                    );
+                    setViewName('');
+                    toast.success('Saved view created.');
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'Failed to save view.');
+                  }
                 }}
               >
                 Save View
@@ -827,7 +859,8 @@ export function ContactsPage() {
           <p className="text-xs text-slate-600 dark:text-slate-400">
             Upload a CSV with headers such as <code className="font-mono">Full Name, Email, Phone, Job Title, Company, Location</code>. Up to 50 rows per import batch.
           </p>
-          <input type="file" accept=".csv" onChange={handleImportCsv} className="text-sm" />
+          <input type="file" accept=".csv" disabled={importing} onChange={handleImportCsv} className="text-sm" />
+          {importing && <div className="text-xs text-indigo-600 dark:text-indigo-400">Importing contacts...</div>}
         </div>
       </Modal>
 
@@ -859,9 +892,13 @@ export function ContactsPage() {
         confirmLabel="Delete Contact"
         onConfirm={async () => {
           if (activeWorkspaceId && deleteTarget) {
-            await deleteContact(activeWorkspaceId, deleteTarget.id);
-            toast.success('Contact deleted.');
-            setDeleteTarget(null);
+            try {
+              await deleteContact(activeWorkspaceId, deleteTarget.id);
+              toast.success('Contact deleted.');
+              setDeleteTarget(null);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to delete contact.');
+            }
           }
         }}
       />
@@ -874,12 +911,16 @@ export function ContactsPage() {
         confirmLabel="Delete Selected"
         onConfirm={async () => {
           if (activeWorkspaceId) {
-            for (const id of selectedIds) {
-              await deleteContact(activeWorkspaceId, id);
+            try {
+              for (const id of selectedIds) {
+                await deleteContact(activeWorkspaceId, id);
+              }
+              setSelectedIds(new Set());
+              setBulkDeleteOpen(false);
+              toast.success('Selected contacts deleted.');
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to delete selected contacts.');
             }
-            setSelectedIds(new Set());
-            setBulkDeleteOpen(false);
-            toast.success('Selected contacts deleted.');
           }
         }}
       />

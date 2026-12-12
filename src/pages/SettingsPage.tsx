@@ -44,6 +44,7 @@ import {
   canManage,
   exportToCsv,
   formatRelativeTime,
+  getFriendlyErrorMessage,
   isAdminRole,
   ROLE_LABELS,
 } from '@/src/lib/utils';
@@ -182,6 +183,7 @@ export function SettingsPage() {
   const [attrType, setAttrType] = useState<FieldType>('text');
   const [attrOptions, setAttrOptions] = useState('');
   const [attrRequired, setAttrRequired] = useState(false);
+  const [attrSaving, setAttrSaving] = useState(false);
 
   // Pipeline Editor State
   const defaultPipe = useMemo(() => pipelines.find((p) => p.isDefault) || pipelines[0], [pipelines]);
@@ -254,6 +256,7 @@ export function SettingsPage() {
   const handleCreateAttr = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeWorkspaceId || !user || !attrLabel.trim()) return;
+    setAttrSaving(true);
     try {
       const key = attrLabel
         .toLowerCase()
@@ -278,20 +281,41 @@ export function SettingsPage() {
       toast.success(`Custom field "${attrLabel}" added.`);
       setAttrLabel('');
       setAttrOptions('');
+      setAttrRequired(false);
       setAttrOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create custom attribute.');
+      toast.error(getFriendlyErrorMessage(err, 'Failed to create custom attribute.'));
+    } finally {
+      setAttrSaving(false);
     }
   };
 
   const handleSavePipeline = async () => {
     if (!activeWorkspaceId || !defaultPipe || !manager) return;
+    const cleaned = stages.map((st) => ({
+      ...st,
+      name: st.name.trim(),
+      probability: Math.max(0, Math.min(100, Math.round(Number(st.probability) || 0))),
+    }));
+    if (cleaned.length < 2) {
+      toast.error('Pipelines must have at least 2 stages.');
+      return;
+    }
+    if (cleaned.some((st) => !st.name)) {
+      toast.error('Every pipeline stage needs a non-empty name.');
+      return;
+    }
+    const lowerNames = new Set(cleaned.map((st) => st.name.toLowerCase()));
+    if (lowerNames.size !== cleaned.length) {
+      toast.error('Pipeline stage names must be unique.');
+      return;
+    }
     setPipeSaving(true);
     try {
-      await updatePipeline(activeWorkspaceId, defaultPipe.id, { stages });
+      await updatePipeline(activeWorkspaceId, defaultPipe.id, { stages: cleaned });
       toast.success('Sales pipeline stages updated.');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update pipeline.');
+      toast.error(getFriendlyErrorMessage(err, 'Failed to update pipeline.'));
     } finally {
       setPipeSaving(false);
     }
@@ -424,8 +448,12 @@ export function SettingsPage() {
                         return;
                       }
                       if (!user?.email) return;
-                      await sendResetEmail(user.email);
-                      toast.success(`Password reset link sent to ${user.email}.`);
+                      try {
+                        await sendResetEmail(user.email);
+                        toast.success(`Password reset link sent to ${user.email}.`);
+                      } catch (err) {
+                        toast.error(getFriendlyErrorMessage(err, 'Could not send password reset email.'));
+                      }
                     }}
                   >
                     Send Password Reset Email
@@ -557,13 +585,18 @@ export function SettingsPage() {
                                   value={m.role}
                                   className="w-32 h-8 text-xs"
                                   onChange={async (e) => {
-                                    await updateMemberRole(
-                                      activeWorkspaceId!,
-                                      m.userId,
-                                      e.target.value as WorkspaceRole,
-                                      { uid: user!.uid, name: actorName }
-                                    );
-                                    toast.success(`Updated ${m.displayName}'s role.`);
+                                    if (!activeWorkspaceId || !user) return;
+                                    try {
+                                      await updateMemberRole(
+                                        activeWorkspaceId,
+                                        m.userId,
+                                        e.target.value as WorkspaceRole,
+                                        { uid: user.uid, name: actorName }
+                                      );
+                                      toast.success(`Updated ${m.displayName}'s role.`);
+                                    } catch (err) {
+                                      toast.error(getFriendlyErrorMessage(err, 'Failed to update member role.'));
+                                    }
                                   }}
                                 >
                                   <option value="admin">Admin</option>
@@ -628,10 +661,14 @@ export function SettingsPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={async () => {
-                                  await navigator.clipboard.writeText(
-                                    `Workspace ID: ${inv.workspaceId}\nInvite Code: ${inv.id}`
-                                  );
-                                  toast.success('Invite credentials copied.');
+                                  try {
+                                    await navigator.clipboard.writeText(
+                                      `Workspace ID: ${inv.workspaceId}\nInvite Code: ${inv.id}`
+                                    );
+                                    toast.success('Invite credentials copied.');
+                                  } catch {
+                                    toast.error('Clipboard copy unavailable.');
+                                  }
                                 }}
                               >
                                 <Copy className="w-3.5 h-3.5" />
@@ -643,8 +680,13 @@ export function SettingsPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={async () => {
-                                  await revokeInvite(activeWorkspaceId!, inv.id);
-                                  toast.success('Invitation revoked.');
+                                  if (!activeWorkspaceId) return;
+                                  try {
+                                    await revokeInvite(activeWorkspaceId, inv.id);
+                                    toast.success('Invitation revoked.');
+                                  } catch (err) {
+                                    toast.error(getFriendlyErrorMessage(err, 'Failed to revoke invitation.'));
+                                  }
                                 }}
                               >
                                 Revoke
@@ -776,8 +818,13 @@ export function SettingsPage() {
                             variant="ghost"
                             size="sm"
                             onClick={async () => {
-                              await deleteCustomAttribute(activeWorkspaceId!, attr.id);
-                              toast.success('Custom attribute deleted.');
+                              if (!activeWorkspaceId) return;
+                              try {
+                                await deleteCustomAttribute(activeWorkspaceId, attr.id);
+                                toast.success('Custom attribute deleted.');
+                              } catch (err) {
+                                toast.error(getFriendlyErrorMessage(err, 'Failed to delete custom attribute.'));
+                              }
                             }}
                           >
                             <Trash2 className="w-3.5 h-3.5 text-red-600" />
@@ -1127,7 +1174,9 @@ export function SettingsPage() {
             <Button type="button" variant="outline" onClick={() => setAttrOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit">Add Field</Button>
+            <Button type="submit" disabled={attrSaving}>
+              {attrSaving ? 'Adding...' : 'Add Field'}
+            </Button>
           </div>
         </form>
       </Modal>
@@ -1140,12 +1189,16 @@ export function SettingsPage() {
         confirmLabel="Remove Member"
         onConfirm={async () => {
           if (activeWorkspaceId && removeMemberTarget && user) {
-            await removeWorkspaceMember(activeWorkspaceId, removeMemberTarget.uid, {
-              uid: user.uid,
-              name: actorName,
-            });
-            toast.success('Member removed from workspace.');
-            setRemoveMemberTarget(null);
+            try {
+              await removeWorkspaceMember(activeWorkspaceId, removeMemberTarget.uid, {
+                uid: user.uid,
+                name: actorName,
+              });
+              toast.success('Member removed from workspace.');
+              setRemoveMemberTarget(null);
+            } catch (err) {
+              toast.error(getFriendlyErrorMessage(err, 'Failed to remove workspace member.'));
+            }
           }
         }}
       />

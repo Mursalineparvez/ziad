@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, Plus, Sparkles, Trash2 } from 'lucide-react';
@@ -22,7 +22,7 @@ import { createNote, deleteCompany, logActivity, updateContact } from '@/src/ser
 export function CompanyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user, profile, isDemoMode } = useAuth();
   const { activeWorkspaceId, currentRole, workspace, companies, contacts, deals, activities, notes } = useWorkspace();
 
   const company = useMemo(() => companies.find((c) => c.id === id), [companies, id]);
@@ -44,6 +44,10 @@ export function CompanyDetailPage() {
   const [aiBrief, setAiBrief] = useState<AiBriefResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+
+  useEffect(() => {
+    setAiBrief(null);
+  }, [id]);
 
   if (!company) {
     return (
@@ -89,12 +93,15 @@ export function CompanyDetailPage() {
             onClick={async () => {
               setAiLoading(true);
               try {
-                const brief = await apiService.generateBrief({
-                  entityType: 'company',
+                const payload = {
+                  entityType: 'company' as const,
                   name: company.name,
                   details: `Industry: ${company.industry || 'N/A'}, Revenue: ${company.annualRevenue || 0}, Contacts: ${companyContacts.length}, Deals: ${companyDeals.length} ($${totalDealValue}), Description: ${company.description || ''}`,
                   recentActivities: companyActivities.slice(0, 8).map((a) => `${a.type}: ${a.title}`),
-                });
+                };
+                const brief = isDemoMode
+                  ? apiService.demoPreviewBrief(payload)
+                  : await apiService.generateBrief(payload);
                 setAiBrief(brief);
               } catch (err) {
                 toast.error(err instanceof Error ? err.message : 'Failed to generate account brief.');
@@ -177,15 +184,19 @@ export function CompanyDetailPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!activeWorkspaceId || !user || !actTitle.trim()) return;
-                  await logActivity(activeWorkspaceId, {
-                    type: 'meeting',
-                    title: actTitle,
-                    companyId: company.id,
-                    actorId: user.uid,
-                    actorName,
-                  });
-                  setActTitle('');
-                  toast.success('Activity recorded.');
+                  try {
+                    await logActivity(activeWorkspaceId, {
+                      type: 'meeting',
+                      title: actTitle,
+                      companyId: company.id,
+                      actorId: user.uid,
+                      actorName,
+                    });
+                    setActTitle('');
+                    toast.success('Activity recorded.');
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'Failed to log activity.');
+                  }
                 }}
                 className="flex gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"
               >
@@ -226,14 +237,18 @@ export function CompanyDetailPage() {
                   disabled={!linkContactId}
                   onClick={async () => {
                     if (!activeWorkspaceId || !user || !linkContactId) return;
-                    await updateContact(
-                      activeWorkspaceId,
-                      linkContactId,
-                      { companyId: company.id, companyName: company.name },
-                      { uid: user.uid, name: actorName }
-                    );
-                    setLinkContactId('');
-                    toast.success('Contact linked to company.');
+                    try {
+                      await updateContact(
+                        activeWorkspaceId,
+                        linkContactId,
+                        { companyId: company.id, companyName: company.name },
+                        { uid: user.uid, name: actorName }
+                      );
+                      setLinkContactId('');
+                      toast.success('Contact linked to company.');
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'Failed to link contact.');
+                    }
                   }}
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -287,14 +302,18 @@ export function CompanyDetailPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!activeWorkspaceId || !user || !noteBody.trim()) return;
-                  await createNote(
-                    activeWorkspaceId,
-                    { title: noteTitle || `Account Note — ${company.name}`, content: noteBody, companyId: company.id },
-                    { uid: user.uid, name: actorName }
-                  );
-                  setNoteTitle('');
-                  setNoteBody('');
-                  toast.success('Note added.');
+                  try {
+                    await createNote(
+                      activeWorkspaceId,
+                      { title: noteTitle || `Account Note — ${company.name}`, content: noteBody, companyId: company.id },
+                      { uid: user.uid, name: actorName }
+                    );
+                    setNoteTitle('');
+                    setNoteBody('');
+                    toast.success('Note added.');
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'Failed to save note.');
+                  }
                 }}
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
               >
@@ -324,9 +343,13 @@ export function CompanyDetailPage() {
         confirmLabel="Delete"
         onConfirm={async () => {
           if (activeWorkspaceId) {
-            await deleteCompany(activeWorkspaceId, company.id);
-            toast.success('Company deleted.');
-            navigate('/companies');
+            try {
+              await deleteCompany(activeWorkspaceId, company.id);
+              toast.success('Company deleted.');
+              navigate('/companies');
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to delete company.');
+            }
           }
         }}
       />

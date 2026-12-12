@@ -32,7 +32,7 @@ import {
 } from '@/src/types/crm';
 
 export const DEMO_SANDBOX_WS_ID = 'ws_acme_demo_sandbox';
-const DEMO_STORAGE_KEY = 'kestrel_demo_sandbox_v1';
+const DEMO_STORAGE_KEY = 'kestrel_demo_sandbox_v2';
 
 export interface DemoAccount {
   uid: string;
@@ -46,13 +46,12 @@ export interface DemoAccount {
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
-    uid: 'demo_elena_owner',
-    displayName: 'Elena Vance',
-    email: 'elena.vance@acmedemo.kestrelcrm.io',
-    jobTitle: 'VP of Revenue Operations',
+    uid: 'demo_ziad_owner',
+    displayName: 'Md. Ziad Hossain',
+    email: 'ziad.hossain@acmedemo.kestrelcrm.io',
+    jobTitle: 'Founder & Workspace Owner',
     role: 'owner',
     roleSummary: 'Full access to records, team, settings, and audit logs',
-    photoURL: '/src/assets/images/avatar_executive_woman_1797048103121.jpg',
   },
   {
     uid: 'demo_marcus_manager',
@@ -1171,13 +1170,14 @@ export const demoMutations = {
     uid: string,
     updates: { displayName?: string; jobTitle?: string; photoURL?: string; phone?: string; timezone?: string; theme?: 'light' | 'dark' | 'system' }
   ) {
+    const trimmedName = updates.displayName?.trim();
     updateState((prev) => ({
       ...prev,
       members: prev.members.map((m) =>
         m.userId === uid
           ? {
               ...m,
-              displayName: updates.displayName !== undefined ? truncate(updates.displayName.trim(), BLUEPRINT_LIMITS.NAME_MAX) : m.displayName,
+              displayName: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : m.displayName,
               photoURL: updates.photoURL !== undefined ? sanitizeUrl(updates.photoURL) || undefined : m.photoURL,
               updatedAt: nowStamp(),
             }
@@ -1188,6 +1188,7 @@ export const demoMutations = {
         [uid]: {
           ...(prev.userOverrides[uid] || {}),
           ...updates,
+          displayName: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : prev.userOverrides[uid]?.displayName,
           updatedAt: nowStamp(),
         },
       },
@@ -1195,12 +1196,13 @@ export const demoMutations = {
   },
 
   updateWorkspaceDetails(updates: { name?: string; domain?: string; currency?: string; timezone?: string }, actor: { uid: string; name: string }) {
+    const trimmedName = updates.name?.trim();
     updateState((prev) => ({
       ...prev,
       workspace: {
         ...prev.workspace,
-        name: updates.name !== undefined ? truncate(updates.name.trim(), BLUEPRINT_LIMITS.NAME_MAX) : prev.workspace.name,
-        slug: updates.name !== undefined ? slugify(updates.name) : prev.workspace.slug,
+        name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : prev.workspace.name,
+        slug: trimmedName ? slugify(trimmedName) : prev.workspace.slug,
         domain: updates.domain !== undefined ? truncate(updates.domain.trim(), 120) : prev.workspace.domain,
         currency: updates.currency || prev.workspace.currency,
         timezone: updates.timezone || prev.workspace.timezone,
@@ -1264,10 +1266,19 @@ export const demoMutations = {
   },
 
   updateContact(contactId: string, updates: Partial<Contact>, actor: { uid: string; name: string }) {
+    const trimmedFullName = updates.fullName?.trim();
     updateState((prev) => ({
       ...prev,
       contacts: prev.contacts.map((c) =>
-        c.id === contactId ? { ...c, ...updates, updatedBy: actor.uid, updatedAt: nowStamp() } : c
+        c.id === contactId
+          ? {
+              ...c,
+              ...updates,
+              fullName: trimmedFullName ? truncate(trimmedFullName, BLUEPRINT_LIMITS.FULL_NAME_MAX) : c.fullName,
+              updatedBy: actor.uid,
+              updatedAt: nowStamp(),
+            }
+          : c
       ),
     }));
   },
@@ -1318,12 +1329,31 @@ export const demoMutations = {
     return payload;
   },
 
-  updateCompany(companyId: string, updates: Partial<Company>, actor: { uid: string; name: string }) {
+  updateCompany(
+    companyId: string,
+    updates: Partial<Omit<Company, 'annualRevenue'>> & { annualRevenue?: number | null },
+    actor: { uid: string; name: string }
+  ) {
+    const trimmedName = updates.name?.trim();
     updateState((prev) => ({
       ...prev,
-      companies: prev.companies.map((c) =>
-        c.id === companyId ? { ...c, ...updates, updatedBy: actor.uid, updatedAt: nowStamp() } : c
-      ),
+      companies: prev.companies.map((c) => {
+        if (c.id !== companyId) return c;
+        const { annualRevenue, ...rest } = updates;
+        const next: Company = {
+          ...c,
+          ...rest,
+          name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.FULL_NAME_MAX) : c.name,
+          updatedBy: actor.uid,
+          updatedAt: nowStamp(),
+        };
+        if (annualRevenue === null) {
+          delete next.annualRevenue;
+        } else if (typeof annualRevenue === 'number' && Number.isFinite(annualRevenue) && annualRevenue >= 0) {
+          next.annualRevenue = annualRevenue;
+        }
+        return next;
+      }),
     }));
   },
 
@@ -1350,10 +1380,18 @@ export const demoMutations = {
   },
 
   updatePipeline(pipelineId: string, updates: { name?: string; stages?: Pipeline['stages']; isDefault?: boolean }) {
+    const trimmedName = updates.name?.trim();
     updateState((prev) => ({
       ...prev,
       pipelines: prev.pipelines.map((p) =>
-        p.id === pipelineId ? { ...p, ...updates, updatedAt: nowStamp() } : p
+        p.id === pipelineId
+          ? {
+              ...p,
+              ...updates,
+              name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : p.name,
+              updatedAt: nowStamp(),
+            }
+          : p
       ),
     }));
   },
@@ -1430,10 +1468,19 @@ export const demoMutations = {
   },
 
   updateDeal(dealId: string, updates: Partial<Deal>, actor: { uid: string; name: string }) {
+    const trimmedName = updates.name?.trim();
     updateState((prev) => ({
       ...prev,
       deals: prev.deals.map((d) =>
-        d.id === dealId ? { ...d, ...updates, updatedBy: actor.uid, updatedAt: nowStamp() } : d
+        d.id === dealId
+          ? {
+              ...d,
+              ...updates,
+              name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.FULL_NAME_MAX) : d.name,
+              updatedBy: actor.uid,
+              updatedAt: nowStamp(),
+            }
+          : d
       ),
     }));
   },
@@ -1507,10 +1554,19 @@ export const demoMutations = {
   },
 
   updateTask(task: Task, updates: Partial<Task>, actor: { uid: string; name: string }) {
+    const trimmedTitle = updates.title?.trim();
     updateState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((t) =>
-        t.id === task.id ? { ...t, ...updates, updatedBy: actor.uid, updatedAt: nowStamp() } : t
+        t.id === task.id
+          ? {
+              ...t,
+              ...updates,
+              title: trimmedTitle ? truncate(trimmedTitle, BLUEPRINT_LIMITS.TITLE_MAX) : t.title,
+              updatedBy: actor.uid,
+              updatedAt: nowStamp(),
+            }
+          : t
       ),
     }));
     if (updates.status === 'completed' && task.status !== 'completed') {
@@ -1573,10 +1629,19 @@ export const demoMutations = {
   },
 
   updateNote(noteId: string, updates: { title?: string; content?: string; mentions?: string[] }, actor: { uid: string; name: string }) {
+    const trimmedTitle = updates.title?.trim();
     updateState((prev) => ({
       ...prev,
       notes: prev.notes.map((n) =>
-        n.id === noteId ? { ...n, ...updates, updatedBy: actor.uid, updatedAt: nowStamp() } : n
+        n.id === noteId
+          ? {
+              ...n,
+              ...updates,
+              title: trimmedTitle ? truncate(trimmedTitle, BLUEPRINT_LIMITS.TITLE_MAX) : n.title,
+              updatedBy: actor.uid,
+              updatedAt: nowStamp(),
+            }
+          : n
       ),
     }));
   },
@@ -1616,9 +1681,19 @@ export const demoMutations = {
   },
 
   updateCrmList(listId: string, updates: { name?: string; description?: string; columns?: CrmList['columns'] }) {
+    const trimmedName = updates.name?.trim();
     updateState((prev) => ({
       ...prev,
-      lists: prev.lists.map((l) => (l.id === listId ? { ...l, ...updates, updatedAt: nowStamp() } : l)),
+      lists: prev.lists.map((l) =>
+        l.id === listId
+          ? {
+              ...l,
+              ...updates,
+              name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : l.name,
+              updatedAt: nowStamp(),
+            }
+          : l
+      ),
     }));
   },
 
@@ -1628,7 +1703,7 @@ export const demoMutations = {
         name: `${source.name} (Copy)`,
         description: source.description,
         objectType: source.objectType,
-        columns: source.columns,
+        columns: source.columns.map((c) => ({ ...c })),
       },
       actor
     );
@@ -1672,10 +1747,19 @@ export const demoMutations = {
   },
 
   updateListRecord(recordId: string, updates: { title?: string; values?: Record<string, unknown>; linkedEntityType?: string; linkedEntityId?: string }, actor: { uid: string }) {
+    const trimmedTitle = updates.title?.trim();
     updateState((prev) => ({
       ...prev,
       listRecords: prev.listRecords.map((r) =>
-        r.id === recordId ? { ...r, ...updates, updatedBy: actor.uid, updatedAt: nowStamp() } : r
+        r.id === recordId
+          ? {
+              ...r,
+              ...updates,
+              title: trimmedTitle ? truncate(trimmedTitle, BLUEPRINT_LIMITS.TITLE_MAX) : r.title,
+              updatedBy: actor.uid,
+              updatedAt: nowStamp(),
+            }
+          : r
       ),
     }));
   },
@@ -1734,10 +1818,19 @@ export const demoMutations = {
   },
 
   updateAutomation(automationId: string, updates: Partial<Automation>, actor: { uid: string }) {
+    const trimmedName = updates.name?.trim();
     updateState((prev) => ({
       ...prev,
       automations: prev.automations.map((a) =>
-        a.id === automationId ? { ...a, ...updates, updatedBy: actor.uid, updatedAt: nowStamp() } : a
+        a.id === automationId
+          ? {
+              ...a,
+              ...updates,
+              name: trimmedName ? truncate(trimmedName, 140) : a.name,
+              updatedBy: actor.uid,
+              updatedAt: nowStamp(),
+            }
+          : a
       ),
     }));
   },
@@ -1772,14 +1865,31 @@ export const demoMutations = {
       }
 
       const summaries: string[] = [];
+      const linkedContactId =
+        typeof payload.contactId === 'string'
+          ? payload.contactId
+          : trigger === 'contact_created'
+          ? String(payload.id || '')
+          : undefined;
+      const linkedCompanyId =
+        typeof payload.companyId === 'string'
+          ? payload.companyId
+          : trigger === 'company_created'
+          ? String(payload.id || '')
+          : undefined;
+      const linkedDealId = trigger.startsWith('deal_') ? String(payload.id || '') : undefined;
+
       for (const act of auto.actions) {
         if (act.type === 'create_task') {
-          const title = act.params.title || `Follow up on ${String(payload.name || payload.fullName || 'record')}`;
+          const title = act.params.title || `Follow up on ${String(payload.name || payload.fullName || payload.title || 'record')}`;
           this.createTask(
             {
               title,
               assigneeId: act.params.assigneeId || actor.uid,
               assigneeName: actor.name,
+              contactId: linkedContactId,
+              companyId: linkedCompanyId,
+              dealId: linkedDealId,
               priority: (act.params.priority as Task['priority']) || 'medium',
               dueDate: isoOffset(2).slice(0, 10),
               status: 'todo',
@@ -1790,7 +1900,15 @@ export const demoMutations = {
           summaries.push(`Created task "${title}"`);
         } else if (act.type === 'create_activity') {
           const title = act.params.title || `Automation "${auto.name}" executed`;
-          this.logActivity({ type: 'status_change', title, actorId: actor.uid, actorName: actor.name });
+          this.logActivity({
+            type: 'status_change',
+            title,
+            contactId: trigger === 'contact_created' ? String(payload.id || '') : undefined,
+            companyId: trigger === 'company_created' ? String(payload.id || '') : undefined,
+            dealId: linkedDealId,
+            actorId: actor.uid,
+            actorName: actor.name,
+          });
           summaries.push(`Logged activity "${title}"`);
         } else if (act.type === 'send_notification') {
           this.createNotification({
@@ -1801,6 +1919,42 @@ export const demoMutations = {
             createdBy: actor.uid,
           });
           summaries.push('Sent workspace notification');
+        } else if (act.type === 'add_tag' && act.params.tag && typeof payload.id === 'string') {
+          const tag = act.params.tag;
+          if (trigger === 'contact_created') {
+            updateState((prev) => ({
+              ...prev,
+              contacts: prev.contacts.map((c) =>
+                c.id === payload.id && !c.tags.includes(tag)
+                  ? { ...c, tags: [...c.tags, tag].slice(0, BLUEPRINT_LIMITS.TAG_MAX_ITEMS), updatedBy: actor.uid, updatedAt: nowStamp() }
+                  : c
+              ),
+            }));
+            summaries.push(`Added tag "${tag}"`);
+          } else if (trigger === 'company_created') {
+            updateState((prev) => ({
+              ...prev,
+              companies: prev.companies.map((c) =>
+                c.id === payload.id && !c.tags.includes(tag)
+                  ? { ...c, tags: [...c.tags, tag].slice(0, BLUEPRINT_LIMITS.TAG_MAX_ITEMS), updatedBy: actor.uid, updatedAt: nowStamp() }
+                  : c
+              ),
+            }));
+            summaries.push(`Added tag "${tag}"`);
+          }
+        } else if (act.type === 'update_record' && act.params.field === 'source' && act.params.value && trigger.startsWith('deal_') && typeof payload.id === 'string') {
+          this.updateDeal(payload.id, { source: truncate(act.params.value, BLUEPRINT_LIMITS.SHORT_STR_MAX) }, actor);
+          summaries.push(`Updated deal source to "${act.params.value}"`);
+        } else if (act.type === 'assign_owner' && act.params.ownerId && typeof payload.id === 'string') {
+          const ownerPatch = { ownerId: act.params.ownerId, ownerName: act.params.ownerName || actor.name };
+          if (trigger === 'contact_created') {
+            this.updateContact(payload.id, ownerPatch, actor);
+          } else if (trigger === 'company_created') {
+            this.updateCompany(payload.id, ownerPatch, actor);
+          } else if (trigger.startsWith('deal_')) {
+            this.updateDeal(payload.id, ownerPatch, actor);
+          }
+          summaries.push(`Assigned owner ${ownerPatch.ownerName}`);
         }
       }
 

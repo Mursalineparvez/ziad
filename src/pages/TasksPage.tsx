@@ -64,6 +64,11 @@ export function TasksPage() {
       );
       setTitle('');
       setDesc('');
+      setAssigneeId('');
+      setPriority('medium');
+      setContactId('');
+      setCompanyId('');
+      setDealId('');
       setModalOpen(false);
       toast.success('Task created.');
     } catch (err) {
@@ -124,9 +129,13 @@ export function TasksPage() {
                       disabled={!editable}
                       onClick={async () => {
                         if (!activeWorkspaceId || !user) return;
-                        const nextStatus: TaskStatus = t.status === 'completed' ? 'todo' : 'completed';
-                        await updateTask(activeWorkspaceId, t, { status: nextStatus }, { uid: user.uid, name: actorName });
-                        toast.success(nextStatus === 'completed' ? 'Task completed.' : 'Task reopened.');
+                        try {
+                          const nextStatus: TaskStatus = t.status === 'completed' ? 'todo' : 'completed';
+                          await updateTask(activeWorkspaceId, t, { status: nextStatus }, { uid: user.uid, name: actorName });
+                          toast.success(nextStatus === 'completed' ? 'Task completed.' : 'Task reopened.');
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Failed to update task.');
+                        }
                       }}
                       className={cn(
                         'w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors',
@@ -158,7 +167,11 @@ export function TasksPage() {
                         value={t.status}
                         onChange={async (e) => {
                           if (!activeWorkspaceId || !user) return;
-                          await updateTask(activeWorkspaceId, t, { status: e.target.value as TaskStatus }, { uid: user.uid, name: actorName });
+                          try {
+                            await updateTask(activeWorkspaceId, t, { status: e.target.value as TaskStatus }, { uid: user.uid, name: actorName });
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : 'Failed to update task status.');
+                          }
                         }}
                       >
                         <option value="todo">To Do</option>
@@ -171,9 +184,12 @@ export function TasksPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          if (activeWorkspaceId) {
+                          if (!activeWorkspaceId) return;
+                          try {
                             await deleteTask(activeWorkspaceId, t.id);
                             toast.success('Task deleted.');
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : 'Failed to delete task.');
                           }
                         }}
                         className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"

@@ -5,6 +5,7 @@ import { useWorkspace } from '@/src/contexts/WorkspaceContext';
 import { acceptWorkspaceInvite, createDemoWorkspace, createWorkspace } from '@/src/services/crmService';
 import { Button, Input, Select } from '@/src/components/ui/primitives';
 import { Building2, Layers, Sparkles, UserPlus } from 'lucide-react';
+import { getFriendlyErrorMessage } from '@/src/lib/utils';
 
 export function WorkspaceOnboarding() {
   const { user, profile, logout } = useAuth();
@@ -38,7 +39,7 @@ export function WorkspaceOnboarding() {
       setActiveWorkspaceId(ws.id);
       toast.success(`Workspace "${ws.name}" created.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create workspace.');
+      toast.error(getFriendlyErrorMessage(err, 'Failed to create workspace.'));
     } finally {
       setLoading(false);
     }
@@ -56,7 +57,7 @@ export function WorkspaceOnboarding() {
       setActiveWorkspaceId(ws.id);
       toast.success('Acme Demo Workspace ready.');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to provision demo workspace.');
+      toast.error(getFriendlyErrorMessage(err, 'Failed to provision demo workspace.'));
     } finally {
       setLoading(false);
     }
@@ -80,7 +81,7 @@ export function WorkspaceOnboarding() {
       setActiveWorkspaceId(inviteWorkspaceId.trim());
       toast.success('Joined workspace successfully.');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to accept invitation.');
+      toast.error(getFriendlyErrorMessage(err, 'Failed to accept invitation.'));
     } finally {
       setLoading(false);
     }

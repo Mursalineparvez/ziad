@@ -36,6 +36,7 @@ export function ActivitiesPage() {
   const [contactId, setContactId] = useState('');
   const [companyId, setCompanyId] = useState('');
   const [dealId, setDealId] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -51,21 +52,31 @@ export function ActivitiesPage() {
 
   const handleLog = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeWorkspaceId || !user || !title.trim()) return;
-    await logActivity(activeWorkspaceId, {
-      type,
-      title,
-      description: desc || undefined,
-      contactId: contactId || undefined,
-      companyId: companyId || undefined,
-      dealId: dealId || undefined,
-      actorId: user.uid,
-      actorName,
-    });
-    setTitle('');
-    setDesc('');
-    setModalOpen(false);
-    toast.success('Activity logged.');
+    if (!activeWorkspaceId || !user || !title.trim() || saving) return;
+    setSaving(true);
+    try {
+      await logActivity(activeWorkspaceId, {
+        type,
+        title,
+        description: desc || undefined,
+        contactId: contactId || undefined,
+        companyId: companyId || undefined,
+        dealId: dealId || undefined,
+        actorId: user.uid,
+        actorName,
+      });
+      setTitle('');
+      setDesc('');
+      setContactId('');
+      setCompanyId('');
+      setDealId('');
+      setModalOpen(false);
+      toast.success('Activity logged.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to log activity.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -185,7 +196,7 @@ export function ActivitiesPage() {
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit">Log Activity</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Logging...' : 'Log Activity'}</Button>
           </div>
         </form>
       </Modal>

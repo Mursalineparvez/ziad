@@ -87,20 +87,9 @@ export function ListDetailPage() {
 
   const [editingCell, setEditingCell] = useState<{ recId: string; colKey: string } | null>(null);
   const [cellDraft, setCellDraft] = useState<string>('');
+  const [saving, setSaving] = useState(false);
 
-  if (!list) {
-    return (
-      <AppShell breadcrumbs={[{ label: 'Lists', to: '/lists' }, { label: 'Not Found' }]}>
-        <EmptyState
-          title="List not found"
-          description="This list may have been removed."
-          action={<Link to="/lists"><Button variant="outline">Back to Lists</Button></Link>}
-        />
-      </AppShell>
-    );
-  }
-
-  const visibleColumns = list.columns.filter((c) => !c.hidden);
+  const visibleColumns = useMemo(() => (list ? list.columns.filter((c) => !c.hidden) : []), [list]);
 
   const filteredRecords = useMemo(() => {
     const base = records.filter((rec) => {
@@ -140,33 +129,60 @@ export function ListDetailPage() {
     return Array.from(map.entries()).map(([group, items]) => ({ group, items }));
   }, [filteredRecords, groupBy]);
 
+  if (!list) {
+    return (
+      <AppShell breadcrumbs={[{ label: 'Lists', to: '/lists' }, { label: 'Not Found' }]}>
+        <EmptyState
+          title="List not found"
+          description="This list may have been removed."
+          action={<Link to="/lists"><Button variant="outline">Back to Lists</Button></Link>}
+        />
+      </AppShell>
+    );
+  }
+
   const handleAddRecord = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeWorkspaceId || !user || !newRowTitle.trim()) return;
-    await createListRecord(
-      activeWorkspaceId,
-      { listId: list.id, title: newRowTitle, values: {} },
-      { uid: user.uid }
-    );
-    setNewRowTitle('');
+    if (!activeWorkspaceId || !user || !newRowTitle.trim() || saving) return;
+    setSaving(true);
+    try {
+      await createListRecord(
+        activeWorkspaceId,
+        { listId: list.id, title: newRowTitle, values: {} },
+        { uid: user.uid }
+      );
+      setNewRowTitle('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to add record.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const commitCellEdit = async (rec: ListRecord, colKey: string, nextValue: unknown) => {
     if (!activeWorkspaceId || !user) return;
     setEditingCell(null);
-    if (colKey === 'title') {
-      const titleStr = String(nextValue || '').trim();
-      if (!titleStr || titleStr === rec.title) return;
-      await updateListRecord(activeWorkspaceId, rec.id, { title: titleStr }, { uid: user.uid });
-      return;
+    try {
+      if (colKey === 'title') {
+        const titleStr = String(nextValue || '').trim();
+        if (!titleStr || titleStr === rec.title) return;
+        await updateListRecord(activeWorkspaceId, rec.id, { title: titleStr }, { uid: user.uid });
+        return;
+      }
+      const nextValues = { ...(rec.values || {}), [colKey]: nextValue };
+      await updateListRecord(activeWorkspaceId, rec.id, { values: nextValues }, { uid: user.uid });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update record cell.');
     }
-    const nextValues = { ...(rec.values || {}), [colKey]: nextValue };
-    await updateListRecord(activeWorkspaceId, rec.id, { values: nextValues }, { uid: user.uid });
   };
 
   const updateColumns = async (nextCols: ListColumn[]) => {
     if (!activeWorkspaceId) return;
-    await updateCrmList(activeWorkspaceId, list.id, { columns: nextCols });
+    try {
+      await updateCrmList(activeWorkspaceId, list.id, { columns: nextCols });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update list columns.');
+    }
   };
 
   const moveColumn = async (idx: number, delta: -1 | 1) => {
@@ -180,12 +196,18 @@ export function ListDetailPage() {
 
   const handleAddColumn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newColLabel.trim()) return;
-    const key = newColLabel
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_|_$/g, '') || `col_${Date.now()}`;
+    if (!newColLabel.trim() || saving) return;
+    const baseKey =
+      newColLabel
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '') || `col_${Date.now()}`;
+    let key = baseKey;
+    let suffix = 2;
+    while (list.columns.some((c) => c.key === key)) {
+      key = `${baseKey}_${suffix++}`;
+    }
     const options =
       newColType === 'single_select' || newColType === 'multi_select'
         ? newColOptions.split(',').map((o) => o.trim()).filter(Boolean)
@@ -198,10 +220,15 @@ export function ListDetailPage() {
       width: 160,
       options,
     };
-    await updateColumns([...list.columns, newCol]);
-    setNewColLabel('');
-    setAddColOpen(false);
-    toast.success(`Added column "${newCol.label}".`);
+    setSaving(true);
+    try {
+      await updateColumns([...list.columns, newCol]);
+      setNewColLabel('');
+      setAddColOpen(false);
+      toast.success(`Added column "${newCol.label}".`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const applyView = (viewId: string) => {
@@ -525,9 +552,12 @@ export function ListDetailPage() {
                           <button
                             type="button"
                             onClick={async () => {
-                              if (activeWorkspaceId) {
+                              if (!activeWorkspaceId) return;
+                              try {
                                 await deleteListRecord(activeWorkspaceId, rec.id);
                                 toast.success('Record removed.');
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : 'Failed to delete record.');
                               }
                             }}
                             className="p-1 text-slate-400 hover:text-red-500 cursor-pointer"
@@ -723,26 +753,30 @@ export function ListDetailPage() {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!activeWorkspaceId || !user || !viewName.trim()) return;
-            await saveView(
-              activeWorkspaceId,
-              {
-                scope: 'list',
-                listId: list.id,
-                name: viewName,
-                filters,
-                filterLogic,
-                sortField: sortCol || undefined,
-                sortDirection: sortDir,
-                groupBy: groupBy || undefined,
-                hiddenColumns: list.columns.filter((c) => c.hidden).map((c) => c.key),
-                columnOrder: list.columns.map((c) => c.key),
-                isShared: viewShared,
-              },
-              { uid: user.uid }
-            );
-            setViewName('');
-            setSaveViewOpen(false);
-            toast.success('Custom view saved.');
+            try {
+              await saveView(
+                activeWorkspaceId,
+                {
+                  scope: 'list',
+                  listId: list.id,
+                  name: viewName,
+                  filters,
+                  filterLogic,
+                  sortField: sortCol || undefined,
+                  sortDirection: sortDir,
+                  groupBy: groupBy || undefined,
+                  hiddenColumns: list.columns.filter((c) => c.hidden).map((c) => c.key),
+                  columnOrder: list.columns.map((c) => c.key),
+                  isShared: viewShared,
+                },
+                { uid: user.uid }
+              );
+              setViewName('');
+              setSaveViewOpen(false);
+              toast.success('Custom view saved.');
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to save view.');
+            }
           }}
           className="space-y-4"
         >

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, Sparkles, Trash2 } from 'lucide-react';
@@ -14,7 +14,7 @@ import { DEFAULT_PIPELINE_STAGES } from '@/src/types/crm';
 export function DealDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user, profile, isDemoMode } = useAuth();
   const { activeWorkspaceId, currentRole, workspace, deals, pipelines, activities, notes } = useWorkspace();
 
   const deal = useMemo(() => deals.find((d) => d.id === id), [deals, id]);
@@ -36,6 +36,11 @@ export function DealDetailPage() {
   const [aiBrief, setAiBrief] = useState<AiBriefResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+
+  useEffect(() => {
+    setLossReason(deal?.lossReason || '');
+    setAiBrief(null);
+  }, [deal?.id, deal?.lossReason]);
 
   if (!deal) {
     return (
@@ -61,12 +66,16 @@ export function DealDetailPage() {
               value={deal.stage}
               onChange={async (e) => {
                 if (!activeWorkspaceId || !user) return;
-                const st = stages.find((s) => s.name === e.target.value);
-                await updateDealStage(activeWorkspaceId, deal, e.target.value, st?.probability ?? deal.probability, {
-                  uid: user.uid,
-                  name: actorName,
-                });
-                toast.success(`Stage updated to ${e.target.value}.`);
+                try {
+                  const st = stages.find((s) => s.name === e.target.value);
+                  await updateDealStage(activeWorkspaceId, deal, e.target.value, st?.probability ?? deal.probability, {
+                    uid: user.uid,
+                    name: actorName,
+                  });
+                  toast.success(`Stage updated to ${e.target.value}.`);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : 'Failed to update stage.');
+                }
               }}
             >
               {stages.map((s) => (
@@ -121,8 +130,12 @@ export function DealDetailPage() {
               size="sm"
               onClick={async () => {
                 if (!activeWorkspaceId || !user) return;
-                await updateDeal(activeWorkspaceId, deal.id, { lossReason }, { uid: user.uid, name: actorName });
-                toast.success('Loss reason saved.');
+                try {
+                  await updateDeal(activeWorkspaceId, deal.id, { lossReason }, { uid: user.uid, name: actorName });
+                  toast.success('Loss reason saved.');
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : 'Failed to save loss reason.');
+                }
               }}
             >
               Save
@@ -141,12 +154,15 @@ export function DealDetailPage() {
             onClick={async () => {
               setAiLoading(true);
               try {
-                const brief = await apiService.generateBrief({
-                  entityType: 'deal',
+                const payload = {
+                  entityType: 'deal' as const,
                   name: deal.name,
                   details: `Stage: ${deal.stage}, Value: ${deal.value} ${deal.currency}, Probability: ${deal.probability}%, Company: ${deal.companyName || 'N/A'}, Description: ${deal.description || ''}`,
                   recentActivities: dealActivities.slice(0, 8).map((a) => a.title),
-                });
+                };
+                const brief = isDemoMode
+                  ? apiService.demoPreviewBrief(payload)
+                  : await apiService.generateBrief(payload);
                 setAiBrief(brief);
               } catch (err) {
                 toast.error(err instanceof Error ? err.message : 'Failed to analyze deal.');
@@ -212,8 +228,12 @@ export function DealDetailPage() {
                 disabled={!editable}
                 onClick={async () => {
                   if (!activeWorkspaceId || !user || active) return;
-                  await updateDealStage(activeWorkspaceId, deal, s.name, s.probability, { uid: user.uid, name: actorName });
-                  toast.success(`Moved to ${s.name}.`);
+                  try {
+                    await updateDealStage(activeWorkspaceId, deal, s.name, s.probability, { uid: user.uid, name: actorName });
+                    toast.success(`Moved to ${s.name}.`);
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'Failed to move deal.');
+                  }
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                   active
@@ -232,17 +252,21 @@ export function DealDetailPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               if (!activeWorkspaceId || !user || !actTitle.trim()) return;
-              await logActivity(activeWorkspaceId, {
-                type: 'deal_update',
-                title: actTitle,
-                dealId: deal.id,
-                companyId: deal.companyId,
-                contactId: deal.contactId,
-                actorId: user.uid,
-                actorName,
-              });
-              setActTitle('');
-              toast.success('Deal activity logged.');
+              try {
+                await logActivity(activeWorkspaceId, {
+                  type: 'deal_update',
+                  title: actTitle,
+                  dealId: deal.id,
+                  companyId: deal.companyId,
+                  contactId: deal.contactId,
+                  actorId: user.uid,
+                  actorName,
+                });
+                setActTitle('');
+                toast.success('Deal activity logged.');
+              } catch (err) {
+                toast.error(err instanceof Error ? err.message : 'Failed to log deal activity.');
+              }
             }}
             className="flex gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"
           >
@@ -274,13 +298,17 @@ export function DealDetailPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               if (!activeWorkspaceId || !user || !noteBody.trim()) return;
-              await createNote(
-                activeWorkspaceId,
-                { title: `Deal Note — ${deal.name}`, content: noteBody, dealId: deal.id },
-                { uid: user.uid, name: actorName }
-              );
-              setNoteBody('');
-              toast.success('Note saved.');
+              try {
+                await createNote(
+                  activeWorkspaceId,
+                  { title: `Deal Note — ${deal.name}`, content: noteBody, dealId: deal.id },
+                  { uid: user.uid, name: actorName }
+                );
+                setNoteBody('');
+                toast.success('Note saved.');
+              } catch (err) {
+                toast.error(err instanceof Error ? err.message : 'Failed to save note.');
+              }
             }}
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
           >
@@ -309,9 +337,13 @@ export function DealDetailPage() {
         confirmLabel="Delete"
         onConfirm={async () => {
           if (activeWorkspaceId) {
-            await deleteDeal(activeWorkspaceId, deal.id);
-            toast.success('Deal deleted.');
-            navigate('/deals');
+            try {
+              await deleteDeal(activeWorkspaceId, deal.id);
+              toast.success('Deal deleted.');
+              navigate('/deals');
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to delete deal.');
+            }
           }
         }}
       />

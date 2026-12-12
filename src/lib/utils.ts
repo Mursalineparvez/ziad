@@ -61,15 +61,41 @@ export function formatCurrency(amount: number, currency = 'USD'): string {
 export function toDate(value: unknown): Date | null {
   if (!value) return null;
   if (value instanceof Date) return isValid(value) ? value : null;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const d = new Date(value);
+    return isValid(d) ? d : null;
+  }
   if (typeof value === 'string') {
     const d = parseISO(value);
-    return isValid(d) ? d : null;
+    if (isValid(d)) return d;
+    const fallback = new Date(value);
+    return isValid(fallback) ? fallback : null;
   }
-  if (typeof value === 'object' && value !== null && 'toDate' in value && typeof (value as { toDate: () => Date }).toDate === 'function') {
-    const d = (value as { toDate: () => Date }).toDate();
-    return isValid(d) ? d : null;
+  if (typeof value === 'object' && value !== null) {
+    if ('toDate' in value && typeof (value as { toDate: () => Date }).toDate === 'function') {
+      const d = (value as { toDate: () => Date }).toDate();
+      return isValid(d) ? d : null;
+    }
+    if ('seconds' in value && typeof (value as { seconds: unknown }).seconds === 'number') {
+      const d = new Date((value as { seconds: number }).seconds * 1000);
+      return isValid(d) ? d : null;
+    }
   }
   return null;
+}
+
+export function getFriendlyErrorMessage(err: unknown, fallback = 'An unexpected error occurred.'): string {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (!raw) return fallback;
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed?.error) return parsed.error;
+    } catch {
+      // Ignore invalid JSON
+    }
+  }
+  return raw;
 }
 
 export function formatShortDate(value: unknown): string {

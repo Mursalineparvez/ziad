@@ -17,6 +17,7 @@ import {
   DEMO_SANDBOX_WS_ID,
   getDemoState,
   resetDemoSandbox,
+  subscribeDemoState,
   type DemoAccount,
 } from '@/src/services/demoStore';
 import type { UserProfile } from '@/src/types/crm';
@@ -48,11 +49,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [demoAccountId, setDemoAccountId] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(DEMO_ACCOUNT_STORAGE_KEY);
+      const saved = localStorage.getItem(DEMO_ACCOUNT_STORAGE_KEY);
+      if (saved === 'demo_elena_owner') {
+        localStorage.setItem(DEMO_ACCOUNT_STORAGE_KEY, 'demo_ziad_owner');
+        return 'demo_ziad_owner';
+      }
+      return saved;
     } catch {
       return null;
     }
   });
+  const [demoVersion, setDemoVersion] = useState(0);
+
+  useEffect(() => {
+    if (firebaseUser || !demoAccountId) return;
+    return subscribeDemoState(() => setDemoVersion((v) => v + 1));
+  }, [firebaseUser, demoAccountId]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
@@ -117,7 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
     return null;
-  }, [firebaseUser, firebaseProfile, activeDemoAccount]);
+  }, [firebaseUser, firebaseProfile, activeDemoAccount, demoVersion]);
 
   const signInWithGoogle = async () => {
     setDemoAccountId(null);
@@ -141,6 +153,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const registerWithEmail = async (name: string, email: string, password: string) => {
     setDemoAccountId(null);
+    try {
+      localStorage.removeItem(DEMO_ACCOUNT_STORAGE_KEY);
+    } catch {
+      // Ignore storage error
+    }
     const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
     await updateProfile(cred.user, { displayName: name.trim() });
     await sendEmailVerification(cred.user);

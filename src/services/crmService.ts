@@ -1,12 +1,12 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
   limit,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -16,7 +16,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '@/src/lib/firebase';
-import { generateId, sanitizeUrl, slugify, truncate } from '@/src/lib/utils';
+import { generateId, sanitizeUrl, slugify, toDate, truncate } from '@/src/lib/utils';
 import {
   demoMutations,
   isDemoUserId,
@@ -135,8 +135,9 @@ export async function updateUserProfile(
   }
   try {
     const userRef = doc(db, 'users', uid);
+    const trimmedDisplayName = updates.displayName?.trim();
     const publicPatch = stripUndefined({
-      displayName: updates.displayName !== undefined ? truncate(updates.displayName.trim(), BLUEPRINT_LIMITS.NAME_MAX) : undefined,
+      displayName: trimmedDisplayName ? truncate(trimmedDisplayName, BLUEPRINT_LIMITS.NAME_MAX) : undefined,
       jobTitle: updates.jobTitle !== undefined ? truncate(updates.jobTitle.trim(), BLUEPRINT_LIMITS.NAME_MAX) : undefined,
       photoURL: updates.photoURL !== undefined ? truncate(sanitizeUrl(updates.photoURL), BLUEPRINT_LIMITS.PHOTO_URL_MAX) : undefined,
       defaultWorkspaceId: updates.defaultWorkspaceId,
@@ -274,20 +275,25 @@ export async function updateWorkspaceDetails(
     return;
   }
   try {
+    const trimmedName = updates.name?.trim();
     const patch = stripUndefined({
-      name: updates.name !== undefined ? truncate(updates.name.trim(), BLUEPRINT_LIMITS.NAME_MAX) : undefined,
-      slug: updates.name !== undefined ? slugify(updates.name) : undefined,
+      name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : undefined,
+      slug: trimmedName ? slugify(trimmedName) : undefined,
       domain: updates.domain !== undefined ? truncate(updates.domain.trim(), 120) : undefined,
       currency: updates.currency,
       timezone: updates.timezone,
       updatedAt: serverTimestamp(),
     });
     await updateDoc(doc(db, 'workspaces', workspaceId), patch);
-    if (updates.name) {
-      await updateDoc(doc(db, 'users', actor.uid, 'memberships', workspaceId), {
-        workspaceName: truncate(updates.name.trim(), BLUEPRINT_LIMITS.NAME_MAX),
-        updatedAt: serverTimestamp(),
-      });
+    if (trimmedName) {
+      const memRef = doc(db, 'users', actor.uid, 'memberships', workspaceId);
+      const memSnap = await getDoc(memRef);
+      if (memSnap.exists()) {
+        await updateDoc(memRef, {
+          workspaceName: truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX),
+          updatedAt: serverTimestamp(),
+        });
+      }
     }
     await recordAuditLog(workspaceId, {
       actorId: actor.uid,
@@ -323,7 +329,9 @@ export async function createDemoWorkspace(params: {
   });
 
   const wsId = ws.id;
-  const pipeSnap = await getDocs(query(wsCol(wsId, 'pipelines'), limit(1)));
+  const pipeSnap = await getDocs(
+    query(wsCol(wsId, 'pipelines'), where('workspaceId', '==', wsId), limit(1))
+  );
   const pipelineId = pipeSnap.docs[0]?.id || generateId('pipe');
 
   const batch = writeBatch(db);
@@ -731,6 +739,19 @@ export async function createDemoWorkspace(params: {
 // ============================================================
 // Generic Workspace Real-Time Subscription Helper
 // ============================================================
+function getSortTimestamp(item: unknown, field: string): number {
+  if (!item || typeof item !== 'object') return 0;
+  const val = (item as Record<string, unknown>)[field];
+  if (!val) return 0;
+  const parsed = toDate(val);
+  if (parsed) return parsed.getTime();
+  if (typeof val === 'number') return val;
+  if (typeof val === 'object' && val !== null && 'seconds' in val && typeof (val as { seconds: unknown }).seconds === 'number') {
+    return (val as { seconds: number }).seconds * 1000;
+  }
+  return 0;
+}
+
 export function subscribeWorkspaceCollection<T>(
   workspaceId: string,
   collectionName: string,
@@ -738,16 +759,20 @@ export function subscribeWorkspaceCollection<T>(
   maxItems = 150,
   orderField = 'updatedAt'
 ): Unsubscribe {
+  const fetchLimit = Math.max(maxItems, 250);
   const q = query(
     wsCol(workspaceId, collectionName),
     where('workspaceId', '==', workspaceId),
-    orderBy(orderField, 'desc'),
-    limit(maxItems)
+    limit(fetchLimit)
   );
   return onSnapshot(
     q,
     (snap) => {
-      onData(snap.docs.map((d) => d.data() as T));
+      const items = snap.docs
+        .map((d) => d.data() as T)
+        .sort((a, b) => getSortTimestamp(b, orderField) - getSortTimestamp(a, orderField))
+        .slice(0, maxItems);
+      onData(items);
     },
     (error) => {
       handleFirestoreError(error, OperationType.LIST, `workspaces/${workspaceId}/${collectionName}`);
@@ -820,8 +845,10 @@ export async function updateContact(
     return;
   }
   try {
+    const trimmedFullName = updates.fullName?.trim();
+    const trimmedOwnerName = updates.ownerName?.trim();
     const patch = stripUndefined({
-      fullName: updates.fullName !== undefined ? truncate(updates.fullName.trim(), BLUEPRINT_LIMITS.FULL_NAME_MAX) : undefined,
+      fullName: trimmedFullName ? truncate(trimmedFullName, BLUEPRINT_LIMITS.FULL_NAME_MAX) : undefined,
       firstName: updates.firstName !== undefined ? truncate(updates.firstName.trim(), 80) : undefined,
       lastName: updates.lastName !== undefined ? truncate(updates.lastName.trim(), 80) : undefined,
       photoURL: updates.photoURL !== undefined ? truncate(sanitizeUrl(updates.photoURL), BLUEPRINT_LIMITS.PHOTO_URL_MAX) : undefined,
@@ -834,7 +861,7 @@ export async function updateContact(
       website: updates.website !== undefined ? truncate(sanitizeUrl(updates.website), BLUEPRINT_LIMITS.URL_MAX) : undefined,
       linkedinUrl: updates.linkedinUrl !== undefined ? truncate(sanitizeUrl(updates.linkedinUrl), BLUEPRINT_LIMITS.URL_MAX) : undefined,
       ownerId: updates.ownerId,
-      ownerName: updates.ownerName !== undefined ? truncate(updates.ownerName, BLUEPRINT_LIMITS.NAME_MAX) : undefined,
+      ownerName: trimmedOwnerName ? truncate(trimmedOwnerName, BLUEPRINT_LIMITS.NAME_MAX) : undefined,
       source: updates.source !== undefined ? truncate(updates.source.trim(), BLUEPRINT_LIMITS.SHORT_STR_MAX) : undefined,
       status: updates.status,
       tags: updates.tags !== undefined ? updates.tags.slice(0, BLUEPRINT_LIMITS.TAG_MAX_ITEMS) : undefined,
@@ -915,7 +942,7 @@ export async function createCompany(
 export async function updateCompany(
   workspaceId: string,
   companyId: string,
-  updates: Partial<Company>,
+  updates: Partial<Omit<Company, 'annualRevenue'>> & { annualRevenue?: number | null },
   actor: { uid: string; name: string }
 ) {
   if (isDemoWorkspaceId(workspaceId)) {
@@ -923,13 +950,20 @@ export async function updateCompany(
     return;
   }
   try {
+    const trimmedName = updates.name?.trim();
+    const annualRevenuePatch =
+      updates.annualRevenue === null
+        ? deleteField()
+        : typeof updates.annualRevenue === 'number' && Number.isFinite(updates.annualRevenue) && updates.annualRevenue >= 0
+        ? updates.annualRevenue
+        : undefined;
     const patch = stripUndefined({
-      name: updates.name !== undefined ? truncate(updates.name.trim(), BLUEPRINT_LIMITS.FULL_NAME_MAX) : undefined,
+      name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.FULL_NAME_MAX) : undefined,
       logoURL: updates.logoURL !== undefined ? truncate(sanitizeUrl(updates.logoURL), BLUEPRINT_LIMITS.PHOTO_URL_MAX) : undefined,
       website: updates.website !== undefined ? truncate(sanitizeUrl(updates.website), BLUEPRINT_LIMITS.URL_MAX) : undefined,
       industry: updates.industry !== undefined ? truncate(updates.industry.trim(), BLUEPRINT_LIMITS.NAME_MAX) : undefined,
       companySize: updates.companySize !== undefined ? truncate(updates.companySize.trim(), 40) : undefined,
-      annualRevenue: updates.annualRevenue,
+      annualRevenue: annualRevenuePatch,
       location: updates.location !== undefined ? truncate(updates.location.trim(), BLUEPRINT_LIMITS.FULL_NAME_MAX) : undefined,
       address: updates.address !== undefined ? truncate(updates.address.trim(), BLUEPRINT_LIMITS.URL_MAX) : undefined,
       phone: updates.phone !== undefined ? truncate(updates.phone.trim(), BLUEPRINT_LIMITS.PHONE_MAX) : undefined,
@@ -1000,10 +1034,11 @@ export async function updatePipeline(
     return;
   }
   try {
+    const trimmedName = updates.name?.trim();
     await updateDoc(
       wsDoc(workspaceId, 'pipelines', pipelineId),
       stripUndefined({
-        name: updates.name !== undefined ? truncate(updates.name.trim(), BLUEPRINT_LIMITS.NAME_MAX) : undefined,
+        name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : undefined,
         stages: updates.stages,
         isDefault: updates.isDefault,
         updatedAt: serverTimestamp(),
@@ -1114,8 +1149,9 @@ export async function updateDeal(
     return;
   }
   try {
+    const trimmedName = updates.name?.trim();
     const patch = stripUndefined({
-      name: updates.name !== undefined ? truncate(updates.name.trim(), BLUEPRINT_LIMITS.FULL_NAME_MAX) : undefined,
+      name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.FULL_NAME_MAX) : undefined,
       companyId: updates.companyId,
       companyName: updates.companyName,
       contactId: updates.contactId,
@@ -1264,8 +1300,9 @@ export async function updateTask(
     return;
   }
   try {
+    const trimmedTitle = updates.title?.trim();
     const patch = stripUndefined({
-      title: updates.title !== undefined ? truncate(updates.title.trim(), BLUEPRINT_LIMITS.TITLE_MAX) : undefined,
+      title: trimmedTitle ? truncate(trimmedTitle, BLUEPRINT_LIMITS.TITLE_MAX) : undefined,
       description: updates.description !== undefined ? truncate(updates.description.trim(), BLUEPRINT_LIMITS.DESC_MAX) : undefined,
       assigneeId: updates.assigneeId,
       assigneeName: updates.assigneeName,
@@ -1389,10 +1426,11 @@ export async function updateNote(
     return;
   }
   try {
+    const trimmedTitle = updates.title?.trim();
     await updateDoc(
       wsDoc(workspaceId, 'notes', noteId),
       stripUndefined({
-        title: updates.title !== undefined ? truncate(updates.title.trim(), BLUEPRINT_LIMITS.TITLE_MAX) : undefined,
+        title: trimmedTitle ? truncate(trimmedTitle, BLUEPRINT_LIMITS.TITLE_MAX) : undefined,
         content: updates.content !== undefined ? truncate(updates.content, BLUEPRINT_LIMITS.NOTE_CONTENT_MAX) : undefined,
         mentions: updates.mentions?.slice(0, 25),
         updatedBy: actor.uid,
@@ -1482,10 +1520,11 @@ export async function updateCrmList(
     return;
   }
   try {
+    const trimmedName = updates.name?.trim();
     await updateDoc(
       wsDoc(workspaceId, 'lists', listId),
       stripUndefined({
-        name: updates.name !== undefined ? truncate(updates.name.trim(), BLUEPRINT_LIMITS.NAME_MAX) : undefined,
+        name: trimmedName ? truncate(trimmedName, BLUEPRINT_LIMITS.NAME_MAX) : undefined,
         description: updates.description !== undefined ? truncate(updates.description.trim(), 500) : undefined,
         columns: updates.columns?.slice(0, 40),
         updatedAt: serverTimestamp(),
@@ -1504,38 +1543,43 @@ export async function duplicateCrmList(workspaceId: string, source: CrmList, act
       name: `${source.name} (Copy)`,
       description: source.description,
       objectType: source.objectType,
-      columns: source.columns,
+      columns: source.columns.map((c) => ({ ...c })),
     },
     actor
   );
-  const recSnap = await getDocs(
-    query(wsCol(workspaceId, 'listRecords'), where('workspaceId', '==', workspaceId), where('listId', '==', source.id), limit(50))
-  );
-  if (!recSnap.empty) {
-    const batch = writeBatch(db);
-    recSnap.docs.forEach((d) => {
-      const oldRec = d.data() as ListRecord;
-      const recId = generateId('rec');
-      batch.set(
-        wsDoc(workspaceId, 'listRecords', recId),
-        stripUndefined({
-          id: recId,
-          workspaceId,
-          listId: newList.id,
-          title: oldRec.title,
-          values: oldRec.values,
-          linkedEntityType: oldRec.linkedEntityType,
-          linkedEntityId: oldRec.linkedEntityId,
-          createdBy: actor.uid,
-          updatedBy: actor.uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        })
-      );
-    });
-    await batch.commit();
+  try {
+    const recSnap = await getDocs(
+      query(wsCol(workspaceId, 'listRecords'), where('workspaceId', '==', workspaceId), limit(500))
+    );
+    const matchingDocs = recSnap.docs.filter((d) => (d.data() as ListRecord).listId === source.id);
+    if (matchingDocs.length > 0) {
+      const batch = writeBatch(db);
+      matchingDocs.forEach((d) => {
+        const oldRec = d.data() as ListRecord;
+        const recId = generateId('rec');
+        batch.set(
+          wsDoc(workspaceId, 'listRecords', recId),
+          stripUndefined({
+            id: recId,
+            workspaceId,
+            listId: newList.id,
+            title: oldRec.title,
+            values: oldRec.values,
+            linkedEntityType: oldRec.linkedEntityType,
+            linkedEntityId: oldRec.linkedEntityId,
+            createdBy: actor.uid,
+            updatedBy: actor.uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        );
+      });
+      await batch.commit();
+    }
+    return newList;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `workspaces/${workspaceId}/listRecords`);
   }
-  return newList;
 }
 
 export async function deleteCrmList(workspaceId: string, listId: string) {
@@ -1589,10 +1633,11 @@ export async function updateListRecord(
     return;
   }
   try {
+    const trimmedTitle = updates.title?.trim();
     await updateDoc(
       wsDoc(workspaceId, 'listRecords', recordId),
       stripUndefined({
-        title: updates.title !== undefined ? truncate(updates.title.trim(), BLUEPRINT_LIMITS.TITLE_MAX) : undefined,
+        title: trimmedTitle ? truncate(trimmedTitle, BLUEPRINT_LIMITS.TITLE_MAX) : undefined,
         values: updates.values,
         linkedEntityType: updates.linkedEntityType,
         linkedEntityId: updates.linkedEntityId,
@@ -1747,10 +1792,11 @@ export async function updateAutomation(
     return;
   }
   try {
+    const trimmedName = updates.name?.trim();
     await updateDoc(
       wsDoc(workspaceId, 'automations', automationId),
       stripUndefined({
-        name: updates.name !== undefined ? truncate(updates.name.trim(), 140) : undefined,
+        name: trimmedName ? truncate(trimmedName, 140) : undefined,
         description: updates.description !== undefined ? truncate(updates.description.trim(), 500) : undefined,
         enabled: updates.enabled,
         trigger: updates.trigger,
@@ -1806,15 +1852,16 @@ export async function evaluateAndRunAutomations(
     const q = query(
       wsCol(workspaceId, 'automations'),
       where('workspaceId', '==', workspaceId),
-      where('trigger', '==', trigger),
-      where('enabled', '==', true),
-      limit(15)
+      limit(50)
     );
     const snap = await getDocs(q);
-    if (snap.empty) return;
+    const activeAutomations = snap.docs
+      .map((d) => d.data() as Automation)
+      .filter((a) => a.enabled && a.trigger === trigger)
+      .slice(0, 15);
+    if (activeAutomations.length === 0) return;
 
-    for (const autoDoc of snap.docs) {
-      const auto = autoDoc.data() as Automation;
+    for (const auto of activeAutomations) {
       const logId = generateId('alog');
       if (!matchesConditions(auto.conditions, payload)) {
         const skipLog: AutomationLog = {
@@ -2042,15 +2089,20 @@ export async function acceptWorkspaceInvite(params: {
   user: { uid: string; email: string; displayName: string; photoURL?: string };
 }) {
   const inviteRef = wsDoc(params.workspaceId, 'invites', params.inviteId);
+  let inviteSnap;
   try {
-    const inviteSnap = await getDoc(inviteRef);
-    if (!inviteSnap.exists()) throw new Error('Invitation not found.');
-    const invite = inviteSnap.data() as WorkspaceInvite;
-    if (invite.status !== 'pending') throw new Error('This invitation has already been used or revoked.');
-    if (invite.email.toLowerCase() !== params.user.email.toLowerCase()) {
-      throw new Error(`This invitation was issued for ${invite.email}.`);
-    }
+    inviteSnap = await getDoc(inviteRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `workspaces/${params.workspaceId}/invites/${params.inviteId}`);
+  }
+  if (!inviteSnap.exists()) throw new Error('Invitation not found.');
+  const invite = inviteSnap.data() as WorkspaceInvite;
+  if (invite.status !== 'pending') throw new Error('This invitation has already been used or revoked.');
+  if (invite.email.toLowerCase() !== params.user.email.toLowerCase()) {
+    throw new Error(`This invitation was issued for ${invite.email}.`);
+  }
 
+  try {
     const batch = writeBatch(db);
     batch.set(
       wsDoc(params.workspaceId, 'members', params.user.uid),
@@ -2097,10 +2149,20 @@ export async function updateMemberRole(
     return;
   }
   try {
-    await updateDoc(wsDoc(workspaceId, 'members', memberUserId), {
+    const batch = writeBatch(db);
+    batch.update(wsDoc(workspaceId, 'members', memberUserId), {
       role,
       updatedAt: serverTimestamp(),
     });
+    const membershipRef = doc(db, 'users', memberUserId, 'memberships', workspaceId);
+    const membershipSnap = await getDoc(membershipRef);
+    if (membershipSnap.exists()) {
+      batch.update(membershipRef, {
+        role,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
     await recordAuditLog(workspaceId, {
       actorId: actor.uid,
       actorName: actor.name,
@@ -2124,7 +2186,14 @@ export async function removeWorkspaceMember(
     return;
   }
   try {
-    await deleteDoc(wsDoc(workspaceId, 'members', memberUserId));
+    const batch = writeBatch(db);
+    batch.delete(wsDoc(workspaceId, 'members', memberUserId));
+    const membershipRef = doc(db, 'users', memberUserId, 'memberships', workspaceId);
+    const membershipSnap = await getDoc(membershipRef);
+    if (membershipSnap.exists()) {
+      batch.delete(membershipRef);
+    }
+    await batch.commit();
     await recordAuditLog(workspaceId, {
       actorId: actor.uid,
       actorName: actor.name,

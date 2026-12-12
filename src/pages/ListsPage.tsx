@@ -174,8 +174,12 @@ export function ListsPage() {
                             title="Duplicate"
                             onClick={async () => {
                               if (!activeWorkspaceId || !user) return;
-                              await duplicateCrmList(activeWorkspaceId, l, { uid: user.uid });
-                              toast.success(`Duplicated "${l.name}"`);
+                              try {
+                                await duplicateCrmList(activeWorkspaceId, l, { uid: user.uid });
+                                toast.success(`Duplicated "${l.name}"`);
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : 'Failed to duplicate list.');
+                              }
                             }}
                             className="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                           >
@@ -238,9 +242,13 @@ export function ListsPage() {
         confirmLabel="Delete List"
         onConfirm={async () => {
           if (activeWorkspaceId && deleteTarget) {
-            await deleteCrmList(activeWorkspaceId, deleteTarget.id);
-            toast.success('List deleted.');
-            setDeleteTarget(null);
+            try {
+              await deleteCrmList(activeWorkspaceId, deleteTarget.id);
+              toast.success('List deleted.');
+              setDeleteTarget(null);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to delete list.');
+            }
           }
         }}
       />

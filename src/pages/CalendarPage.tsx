@@ -23,6 +23,7 @@ export function CalendarPage() {
   const [endTime, setEndTime] = useState('10:45');
   const [contactId, setContactId] = useState('');
   const [dealId, setDealId] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(cursor));
@@ -31,33 +32,52 @@ export function CalendarPage() {
   }, [cursor]);
 
   const upcomingMeetings = useMemo(
-    () => tasks.filter((t) => t.isMeeting && t.status !== 'cancelled').slice(0, 10),
+    () =>
+      tasks
+        .filter((t) => t.isMeeting && t.status !== 'cancelled')
+        .sort((a, b) =>
+          (a.meetingStart || `${a.dueDate}T00:00`).localeCompare(b.meetingStart || `${b.dueDate}T00:00`)
+        )
+        .slice(0, 10),
     [tasks]
   );
 
   const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeWorkspaceId || !user || !title.trim()) return;
-    await createTask(
-      activeWorkspaceId,
-      {
-        title,
-        assigneeId: user.uid,
-        assigneeName: actorName,
-        contactId: contactId || undefined,
-        dealId: dealId || undefined,
-        priority: 'medium',
-        dueDate: date,
-        status: 'todo',
-        isMeeting: true,
-        meetingStart: `${date}T${startTime}`,
-        meetingEnd: `${date}T${endTime}`,
-      },
-      { uid: user.uid, name: actorName }
-    );
-    setTitle('');
-    setModalOpen(false);
-    toast.success('Meeting scheduled.');
+    if (!activeWorkspaceId || !user || !title.trim() || saving) return;
+    if (endTime <= startTime) {
+      toast.error('End time must be after start time.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await createTask(
+        activeWorkspaceId,
+        {
+          title,
+          assigneeId: user.uid,
+          assigneeName: actorName,
+          contactId: contactId || undefined,
+          dealId: dealId || undefined,
+          priority: 'medium',
+          dueDate: date,
+          status: 'todo',
+          isMeeting: true,
+          meetingStart: `${date}T${startTime}`,
+          meetingEnd: `${date}T${endTime}`,
+        },
+        { uid: user.uid, name: actorName }
+      );
+      setTitle('');
+      setContactId('');
+      setDealId('');
+      setModalOpen(false);
+      toast.success('Meeting scheduled.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to schedule meeting.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -204,7 +224,7 @@ export function CalendarPage() {
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit">Schedule</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Scheduling...' : 'Schedule'}</Button>
           </div>
         </form>
       </Modal>

@@ -239,6 +239,8 @@ export function DealsPage() {
         { uid: user.uid, name: actorName }
       );
       setDealName('');
+      setDealCompanyId('');
+      setDealContactId('');
       setDealDesc('');
       setCreateOpen(false);
       toast.success('Deal created.');
@@ -291,6 +293,8 @@ export function DealsPage() {
               size="sm"
               onClick={() => {
                 setDealStage(stages[0]?.name || 'Lead');
+                setDealCompanyId('');
+                setDealContactId('');
                 setCreateOpen(true);
               }}
             >
@@ -479,9 +483,13 @@ export function DealsPage() {
                     type="button"
                     onClick={async () => {
                       if (!activeWorkspaceId || !activePipeline) return;
-                      const next = stages.filter((_, i) => i !== idx);
-                      await updatePipeline(activeWorkspaceId, activePipeline.id, { stages: next });
-                      toast.success('Stage removed.');
+                      try {
+                        const next = stages.filter((_, i) => i !== idx);
+                        await updatePipeline(activeWorkspaceId, activePipeline.id, { stages: next });
+                        toast.success('Stage removed.');
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : 'Failed to remove pipeline stage.');
+                      }
                     }}
                     className="text-red-500 px-2 cursor-pointer"
                   >
@@ -496,25 +504,34 @@ export function DealsPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               if (!activeWorkspaceId || !user || !newStageName.trim()) return;
+              const trimmedStage = newStageName.trim();
+              if (stages.some((s) => s.name.toLowerCase() === trimmedStage.toLowerCase())) {
+                toast.error('A stage with that name already exists.');
+                return;
+              }
               const nextStage: PipelineStage = {
                 id: generateId('stg'),
-                name: newStageName.trim(),
+                name: trimmedStage,
                 probability: Math.min(100, Math.max(0, Number(newStageProb) || 50)),
                 color: '#0ea5e9',
               };
-              if (activePipeline) {
-                await updatePipeline(activeWorkspaceId, activePipeline.id, {
-                  stages: [...stages, nextStage],
-                });
-              } else {
-                await createPipeline(
-                  activeWorkspaceId,
-                  { name: 'Sales Pipeline', stages: [...DEFAULT_PIPELINE_STAGES, nextStage], isDefault: true },
-                  { uid: user.uid, name: actorName }
-                );
+              try {
+                if (activePipeline) {
+                  await updatePipeline(activeWorkspaceId, activePipeline.id, {
+                    stages: [...stages, nextStage],
+                  });
+                } else {
+                  await createPipeline(
+                    activeWorkspaceId,
+                    { name: 'Sales Pipeline', stages: [...DEFAULT_PIPELINE_STAGES, nextStage], isDefault: true },
+                    { uid: user.uid, name: actorName }
+                  );
+                }
+                setNewStageName('');
+                toast.success('Pipeline stage added.');
+              } catch (err) {
+                toast.error(err instanceof Error ? err.message : 'Failed to add pipeline stage.');
               }
-              setNewStageName('');
-              toast.success('Pipeline stage added.');
             }}
             className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800"
           >

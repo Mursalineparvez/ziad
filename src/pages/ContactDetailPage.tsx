@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, Mail, PhoneCall, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
@@ -32,7 +32,7 @@ import type { ActivityType, ContactStatus } from '@/src/types/crm';
 export function ContactDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user, profile, isDemoMode } = useAuth();
   const {
     activeWorkspaceId,
     currentRole,
@@ -78,6 +78,11 @@ export function ContactDetailPage() {
   const [emailDraft, setEmailDraft] = useState<AiEmailDraftResponse | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
+  useEffect(() => {
+    setAiBrief(null);
+    setEmailDraft(null);
+  }, [id]);
+
   if (!contact) {
     return (
       <AppShell breadcrumbs={[{ label: 'Contacts', to: '/contacts' }, { label: 'Not Found' }]}>
@@ -97,71 +102,86 @@ export function ContactDetailPage() {
   const handleLogActivity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeWorkspaceId || !user || !activityTitle.trim()) return;
-    await logActivity(activeWorkspaceId, {
-      type: activityType,
-      title: activityTitle,
-      description: activityDesc || undefined,
-      contactId: contact.id,
-      companyId: contact.companyId,
-      actorId: user.uid,
-      actorName,
-    });
-    setActivityTitle('');
-    setActivityDesc('');
-    toast.success('Activity logged.');
+    try {
+      await logActivity(activeWorkspaceId, {
+        type: activityType,
+        title: activityTitle,
+        description: activityDesc || undefined,
+        contactId: contact.id,
+        companyId: contact.companyId,
+        actorId: user.uid,
+        actorName,
+      });
+      setActivityTitle('');
+      setActivityDesc('');
+      toast.success('Activity logged.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to log activity.');
+    }
   };
 
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeWorkspaceId || !user || !noteContent.trim()) return;
-    await createNote(
-      activeWorkspaceId,
-      {
-        title: noteTitle || `Note on ${contact.fullName}`,
-        content: noteContent,
-        contactId: contact.id,
-        companyId: contact.companyId,
-        mentions: noteMentionUid ? [noteMentionUid] : [],
-      },
-      { uid: user.uid, name: actorName }
-    );
-    setNoteTitle('');
-    setNoteContent('');
-    setNoteMentionUid('');
-    toast.success('Note saved.');
+    try {
+      await createNote(
+        activeWorkspaceId,
+        {
+          title: noteTitle || `Note on ${contact.fullName}`,
+          content: noteContent,
+          contactId: contact.id,
+          companyId: contact.companyId,
+          mentions: noteMentionUid ? [noteMentionUid] : [],
+        },
+        { uid: user.uid, name: actorName }
+      );
+      setNoteTitle('');
+      setNoteContent('');
+      setNoteMentionUid('');
+      toast.success('Note saved.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save note.');
+    }
   };
 
   const handleAddTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeWorkspaceId || !user || !taskTitle.trim()) return;
-    await createTask(
-      activeWorkspaceId,
-      {
-        title: taskTitle,
-        assigneeId: user.uid,
-        assigneeName: actorName,
-        contactId: contact.id,
-        companyId: contact.companyId,
-        priority: 'medium',
-        dueDate: taskDate,
-        status: 'todo',
-        isMeeting: false,
-      },
-      { uid: user.uid, name: actorName }
-    );
-    setTaskTitle('');
-    toast.success('Follow-up task created.');
+    try {
+      await createTask(
+        activeWorkspaceId,
+        {
+          title: taskTitle,
+          assigneeId: user.uid,
+          assigneeName: actorName,
+          contactId: contact.id,
+          companyId: contact.companyId,
+          priority: 'medium',
+          dueDate: taskDate,
+          status: 'todo',
+          isMeeting: false,
+        },
+        { uid: user.uid, name: actorName }
+      );
+      setTaskTitle('');
+      toast.success('Follow-up task created.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create task.');
+    }
   };
 
   const handleGenerateBrief = async () => {
     setAiLoading(true);
     try {
-      const brief = await apiService.generateBrief({
-        entityType: 'contact',
+      const payload = {
+        entityType: 'contact' as const,
         name: contact.fullName,
         details: `Title: ${contact.jobTitle || 'N/A'}, Company: ${contact.companyName || 'N/A'}, Status: ${contact.status}, Email: ${contact.email || 'N/A'}, Location: ${contact.location || 'N/A'}`,
         recentActivities: relatedActivities.slice(0, 8).map((a) => `${a.type}: ${a.title}`),
-      });
+      };
+      const brief = isDemoMode
+        ? apiService.demoPreviewBrief(payload)
+        : await apiService.generateBrief(payload);
       setAiBrief(brief);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to generate AI brief.');
@@ -173,13 +193,16 @@ export function ContactDetailPage() {
   const handleDraftEmail = async () => {
     setAiLoading(true);
     try {
-      const draft = await apiService.draftEmail({
+      const payload = {
         recipientName: contact.fullName,
         companyName: contact.companyName,
         goal: emailGoal,
-        tone: 'concise',
+        tone: 'concise' as const,
         context: relatedActivities.slice(0, 5).map((a) => a.title).join('; '),
-      });
+      };
+      const draft = isDemoMode
+        ? apiService.demoPreviewEmailDraft(payload)
+        : await apiService.draftEmail(payload);
       setEmailDraft(draft);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to draft email.');
@@ -204,13 +227,17 @@ export function ContactDetailPage() {
                   value={contact.status}
                   onChange={async (e) => {
                     if (!activeWorkspaceId || !user) return;
-                    await updateContact(
-                      activeWorkspaceId,
-                      contact.id,
-                      { status: e.target.value as ContactStatus },
-                      { uid: user.uid, name: actorName }
-                    );
-                    toast.success('Status updated.');
+                    try {
+                      await updateContact(
+                        activeWorkspaceId,
+                        contact.id,
+                        { status: e.target.value as ContactStatus },
+                        { uid: user.uid, name: actorName }
+                      );
+                      toast.success('Status updated.');
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'Failed to update status.');
+                    }
                   }}
                 >
                   <option value="lead">Lead</option>
@@ -474,9 +501,12 @@ export function ContactDetailPage() {
                         <button
                           type="button"
                           onClick={async () => {
-                            if (activeWorkspaceId) {
+                            if (!activeWorkspaceId) return;
+                            try {
                               await deleteNote(activeWorkspaceId, n.id);
                               toast.success('Note deleted.');
+                            } catch (err) {
+                              toast.error(err instanceof Error ? err.message : 'Failed to delete note.');
                             }
                           }}
                           className="text-xs text-slate-400 hover:text-red-500 cursor-pointer"
@@ -509,12 +539,16 @@ export function ContactDetailPage() {
                             onClick={async () => {
                               const body = (commentBody[n.id] || '').trim();
                               if (!body || !activeWorkspaceId || !user) return;
-                              await createComment(
-                                activeWorkspaceId,
-                                { targetType: 'note', targetId: n.id, body },
-                                { uid: user.uid, name: actorName }
-                              );
-                              setCommentBody((p) => ({ ...p, [n.id]: '' }));
+                              try {
+                                await createComment(
+                                  activeWorkspaceId,
+                                  { targetType: 'note', targetId: n.id, body },
+                                  { uid: user.uid, name: actorName }
+                                );
+                                setCommentBody((p) => ({ ...p, [n.id]: '' }));
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : 'Failed to post comment.');
+                              }
                             }}
                           >
                             <Send className="w-3 h-3" />
@@ -610,9 +644,13 @@ export function ContactDetailPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    navigator.clipboard.writeText(`Subject: ${emailDraft.subject}\n\n${emailDraft.body}`);
-                    toast.success('Copied email draft to clipboard.');
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(`Subject: ${emailDraft.subject}\n\n${emailDraft.body}`);
+                      toast.success('Copied email draft to clipboard.');
+                    } catch {
+                      toast.error('Unable to copy to clipboard.');
+                    }
                   }}
                 >
                   Copy Draft
@@ -622,17 +660,21 @@ export function ContactDetailPage() {
                     size="sm"
                     onClick={async () => {
                       if (!activeWorkspaceId || !user) return;
-                      await logActivity(activeWorkspaceId, {
-                        type: 'email',
-                        title: `Sent email: ${emailDraft.subject}`,
-                        description: emailDraft.body.slice(0, 400),
-                        contactId: contact.id,
-                        companyId: contact.companyId,
-                        actorId: user.uid,
-                        actorName,
-                      });
-                      setEmailModalOpen(false);
-                      toast.success('Email logged to timeline.');
+                      try {
+                        await logActivity(activeWorkspaceId, {
+                          type: 'email',
+                          title: `Sent email: ${emailDraft.subject}`,
+                          description: emailDraft.body.slice(0, 400),
+                          contactId: contact.id,
+                          companyId: contact.companyId,
+                          actorId: user.uid,
+                          actorName,
+                        });
+                        setEmailModalOpen(false);
+                        toast.success('Email logged to timeline.');
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : 'Failed to log email.');
+                      }
                     }}
                   >
                     Log to Timeline
@@ -652,9 +694,13 @@ export function ContactDetailPage() {
         confirmLabel="Delete"
         onConfirm={async () => {
           if (activeWorkspaceId) {
-            await deleteContact(activeWorkspaceId, contact.id);
-            toast.success('Contact deleted.');
-            navigate('/contacts');
+            try {
+              await deleteContact(activeWorkspaceId, contact.id);
+              toast.success('Contact deleted.');
+              navigate('/contacts');
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to delete contact.');
+            }
           }
         }}
       />

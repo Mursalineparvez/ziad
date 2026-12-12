@@ -94,23 +94,24 @@ export function CompaniesPage() {
     setSaving(true);
     try {
       const tags = formTags.split(',').map((t) => t.trim()).filter(Boolean);
-      const rev = formRevenue ? Number(formRevenue) : undefined;
+      const parsedRev = formRevenue.trim() !== '' ? Number(formRevenue) : undefined;
+      const rev = parsedRev !== undefined && Number.isFinite(parsedRev) && parsedRev >= 0 ? parsedRev : undefined;
       if (editing) {
         await updateCompany(
           activeWorkspaceId,
           editing.id,
           {
             name: formName,
-            website: formWebsite || undefined,
-            industry: formIndustry || undefined,
-            companySize: formSize || undefined,
-            annualRevenue: rev,
-            location: formLocation || undefined,
-            address: formAddress || undefined,
-            phone: formPhone || undefined,
-            email: formEmail || undefined,
-            linkedinUrl: formLinkedin || undefined,
-            description: formDesc || undefined,
+            website: formWebsite,
+            industry: formIndustry,
+            companySize: formSize,
+            annualRevenue: formRevenue.trim() === '' ? null : rev,
+            location: formLocation,
+            address: formAddress,
+            phone: formPhone,
+            email: formEmail,
+            linkedinUrl: formLinkedin,
+            description: formDesc,
             status: formStatus,
             tags,
           },
@@ -436,9 +437,13 @@ export function CompaniesPage() {
         confirmLabel="Delete Company"
         onConfirm={async () => {
           if (activeWorkspaceId && deleteTarget) {
-            await deleteCompany(activeWorkspaceId, deleteTarget.id);
-            toast.success('Company deleted.');
-            setDeleteTarget(null);
+            try {
+              await deleteCompany(activeWorkspaceId, deleteTarget.id);
+              toast.success('Company deleted.');
+              setDeleteTarget(null);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to delete company.');
+            }
           }
         }}
       />

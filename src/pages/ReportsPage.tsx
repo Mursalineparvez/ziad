@@ -38,7 +38,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { useWorkspace } from '@/src/contexts/WorkspaceContext';
 import { apiService, type AiPipelineInsightsResponse } from '@/src/services/apiService';
 import { createSavedReport, deleteSavedReport } from '@/src/services/crmService';
-import { canManage, canWrite, exportToCsv, formatCurrency, toDate } from '@/src/lib/utils';
+import { canManage, canWrite, exportToCsv, formatCurrency, getFriendlyErrorMessage, toDate } from '@/src/lib/utils';
 import type { SavedReport } from '@/src/types/crm';
 
 type ReportMetric = SavedReport['metric'];
@@ -67,7 +67,7 @@ const STAGE_BAR_COLORS: Record<string, string> = {
 };
 
 export function ReportsPage() {
-  const { user } = useAuth();
+  const { user, isDemoMode } = useAuth();
   const {
     workspace,
     activeWorkspaceId,
@@ -277,15 +277,18 @@ export function ReportsPage() {
         cur.value += d.value || 0;
         stageMap.set(d.stage, cur);
       });
-      const result = await apiService.analyzePipeline({
+      const payload = {
         totalPipelineValue: kpis.openValue,
         weightedPipelineValue: Math.round(kpis.weightedForecast),
         winRate: kpis.winRate,
         stageBreakdown: Array.from(stageMap.values()),
-      });
+      };
+      const result = isDemoMode
+        ? apiService.demoPreviewPipelineInsights(payload)
+        : await apiService.analyzePipeline(payload);
       setAiInsights(result);
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Unable to generate pipeline insights.');
+      setAiError(getFriendlyErrorMessage(err, 'Unable to generate pipeline insights.'));
     } finally {
       setAiLoading(false);
     }
@@ -522,7 +525,15 @@ export function ReportsPage() {
                       {(manager || rep.createdBy === user?.uid) && editable && (
                         <button
                           type="button"
-                          onClick={() => deleteSavedReport(activeWorkspaceId!, rep.id)}
+                          onClick={async () => {
+                            if (!activeWorkspaceId) return;
+                            try {
+                              await deleteSavedReport(activeWorkspaceId, rep.id);
+                              toast.success('Saved report deleted.');
+                            } catch (err) {
+                              toast.error(getFriendlyErrorMessage(err, 'Failed to delete saved report.'));
+                            }
+                          }}
                           className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
                           title="Delete saved report"
                         >
@@ -654,6 +665,10 @@ export function ReportsPage() {
                         />
                       )}
                     </AreaChart>
+                  ) : chartData.filter((d) => d.value > 0).length === 0 ? (
+                    <div className="h-full flex items-center justify-center text-sm text-slate-500">
+                      No positive segment values in the selected date range.
+                    </div>
                   ) : (
                     <PieChart>
                       <Pie
@@ -667,16 +682,18 @@ export function ReportsPage() {
                         paddingAngle={2}
                         label={(entry) => String(entry.name || '')}
                       >
-                        {chartData.map((entry, idx) => (
-                          <Cell
-                            key={idx}
-                            fill={
-                              metric === 'deals_by_stage'
-                                ? STAGE_BAR_COLORS[entry.label] || CHART_COLORS[idx % CHART_COLORS.length]
-                                : CHART_COLORS[idx % CHART_COLORS.length]
-                            }
-                          />
-                        ))}
+                        {chartData
+                          .filter((d) => d.value > 0)
+                          .map((entry, idx) => (
+                            <Cell
+                              key={idx}
+                              fill={
+                                metric === 'deals_by_stage'
+                                  ? STAGE_BAR_COLORS[entry.label] || CHART_COLORS[idx % CHART_COLORS.length]
+                                  : CHART_COLORS[idx % CHART_COLORS.length]
+                              }
+                            />
+                          ))}
                       </Pie>
                       <Tooltip
                         formatter={(val: unknown) =>

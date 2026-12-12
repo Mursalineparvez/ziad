@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Activity,
   BarChart3,
   Bell,
+  BookOpen,
   Building2,
   Calendar,
   CheckSquare,
@@ -102,6 +103,11 @@ export function AppShell({
   const [quickType, setQuickType] = useState<'contact' | 'company' | 'deal' | 'task' | 'note' | 'list' | 'meeting' | null>(null);
   const [createWsOpen, setCreateWsOpen] = useState(false);
   const [newWsName, setNewWsName] = useState('');
+  const [wsSaving, setWsSaving] = useState(false);
+
+  const wsMenuRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // Quick form states
   const [qTitle, setQTitle] = useState('');
@@ -119,19 +125,45 @@ export function AppShell({
     [notifications, user?.uid]
   );
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K for search, Cmd/Ctrl+J for quick actions)
+  // Global keyboard shortcuts & outside click handlers for popovers
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setWsMenuOpen(false);
+        setNotifOpen(false);
+        setProfileMenuOpen(false);
         setSearchOpen((v) => !v);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault();
+        setWsMenuOpen(false);
+        setNotifOpen(false);
+        setProfileMenuOpen(false);
         setQuickActionOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setWsMenuOpen(false);
+        setNotifOpen(false);
+        setProfileMenuOpen(false);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (wsMenuRef.current && !wsMenuRef.current.contains(target)) {
+        setWsMenuOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+      if (profileMenuRef.current && !profileMenuRef.current.contains(target)) {
+        setProfileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
   }, []);
 
   const searchResults = useMemo(() => {
@@ -266,7 +298,7 @@ export function AppShell({
   const SidebarContent = (
     <div className="flex flex-col h-full bg-gradient-to-b from-slate-50 via-slate-50/90 to-indigo-50/35 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/20 border-r border-slate-200 dark:border-slate-800 select-none">
       {/* Workspace Switcher */}
-      <div className="h-14 px-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 relative">
+      <div ref={wsMenuRef} className="h-14 px-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 relative">
         <button
           type="button"
           onClick={() => setWsMenuOpen((v) => !v)}
@@ -347,19 +379,27 @@ export function AppShell({
                 </button>
                 <button
                   type="button"
+                  disabled={wsSaving}
                   onClick={async () => {
-                    if (!user) return;
+                    if (!user || wsSaving) return;
                     setWsMenuOpen(false);
-                    const ws = await createDemoWorkspace({
-                      uid: user.uid,
-                      name: actorName,
-                      email: user.email || '',
-                      photoURL: user.photoURL || undefined,
-                    });
-                    setActiveWorkspaceId(ws.id);
-                    toast.success('Demo workspace created.');
+                    setWsSaving(true);
+                    try {
+                      const ws = await createDemoWorkspace({
+                        uid: user.uid,
+                        name: actorName,
+                        email: user.email || '',
+                        photoURL: user.photoURL || undefined,
+                      });
+                      setActiveWorkspaceId(ws.id);
+                      toast.success('Demo workspace created.');
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'Failed to create demo workspace.');
+                    } finally {
+                      setWsSaving(false);
+                    }
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Create Demo Workspace
@@ -448,6 +488,18 @@ export function AppShell({
             <ChevronRight className="w-4 h-4" />
           </button>
         )}
+        <Link
+          to="/project-guide"
+          onClick={() => setMobileNavOpen(false)}
+          title={collapsed ? 'Project Guide & Viva PDF (EN + বাংলা)' : undefined}
+          className={cn(
+            'flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-800/60 transition-colors',
+            collapsed && 'justify-center px-0'
+          )}
+        >
+          <BookOpen className="w-3.5 h-3.5 shrink-0 text-indigo-500" />
+          {!collapsed && <span>Viva &amp; Guide PDF (EN/BN)</span>}
+        </Link>
         {!collapsed && (
           <div className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
             <span>{workspace?.isDemo ? 'Demo Workspace' : 'Workspace'}</span>
@@ -527,7 +579,7 @@ export function AppShell({
             </button>
 
             {/* Notifications Center */}
-            <div className="relative">
+            <div ref={notifRef} className="relative">
               <button
                 type="button"
                 onClick={() => {
@@ -563,12 +615,16 @@ export function AppShell({
                             key={n.id}
                             type="button"
                             onClick={async () => {
-                              if (activeWorkspaceId && !n.read) {
-                                await markNotificationRead(activeWorkspaceId, n.id);
-                              }
                               setNotifOpen(false);
+                              if (activeWorkspaceId && !n.read) {
+                                try {
+                                  await markNotificationRead(activeWorkspaceId, n.id);
+                                } catch (err) {
+                                  toast.error(err instanceof Error ? err.message : 'Could not mark notification as read.');
+                                }
+                              }
                               if (n.entityType === 'task') navigate('/tasks');
-                              else if (n.entityType === 'deal') navigate(`/deals/${n.entityId}`);
+                              else if (n.entityType === 'deal' && n.entityId) navigate(`/deals/${n.entityId}`);
                             }}
                             className={cn(
                               'w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer',
@@ -595,7 +651,7 @@ export function AppShell({
             </div>
 
             {/* User Profile Menu */}
-            <div className="relative">
+            <div ref={profileMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => {
@@ -784,7 +840,12 @@ export function AppShell({
       {/* Quick Create Dialog */}
       <Modal
         open={quickType !== null}
-        onClose={() => setQuickType(null)}
+        onClose={() => {
+          setQuickType(null);
+          setQTitle('');
+          setQEmail('');
+          setQBody('');
+        }}
         title={
           quickType === 'contact'
             ? 'New Contact'
@@ -842,7 +903,16 @@ export function AppShell({
             </div>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setQuickType(null)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setQuickType(null);
+                setQTitle('');
+                setQEmail('');
+                setQBody('');
+              }}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={qSaving}>
@@ -862,18 +932,25 @@ export function AppShell({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!user || !newWsName.trim()) return;
-            const ws = await createWorkspace({
-              name: newWsName,
-              ownerId: user.uid,
-              ownerName: actorName,
-              ownerEmail: user.email || '',
-              ownerPhotoURL: user.photoURL || undefined,
-            });
-            setActiveWorkspaceId(ws.id);
-            setNewWsName('');
-            setCreateWsOpen(false);
-            toast.success(`Switched to "${ws.name}"`);
+            if (!user || !newWsName.trim() || wsSaving) return;
+            setWsSaving(true);
+            try {
+              const ws = await createWorkspace({
+                name: newWsName,
+                ownerId: user.uid,
+                ownerName: actorName,
+                ownerEmail: user.email || '',
+                ownerPhotoURL: user.photoURL || undefined,
+              });
+              setActiveWorkspaceId(ws.id);
+              setNewWsName('');
+              setCreateWsOpen(false);
+              toast.success(`Switched to "${ws.name}"`);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to create workspace.');
+            } finally {
+              setWsSaving(false);
+            }
           }}
           className="space-y-4"
         >
@@ -887,7 +964,9 @@ export function AppShell({
             <Button type="button" variant="outline" onClick={() => setCreateWsOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit">Create Workspace</Button>
+            <Button type="submit" disabled={wsSaving}>
+              {wsSaving ? 'Creating...' : 'Create Workspace'}
+            </Button>
           </div>
         </form>
       </Modal>
