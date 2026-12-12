@@ -32,7 +32,7 @@ import {
 } from '@/src/types/crm';
 
 export const DEMO_SANDBOX_WS_ID = 'ws_dhaka_demo_sandbox';
-const DEMO_STORAGE_KEY = 'kestrel_demo_sandbox_v4';
+const DEMO_STORAGE_KEY = 'kestrel_demo_sandbox_v7';
 
 export interface DemoAccount {
   uid: string;
@@ -52,22 +52,25 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     jobTitle: 'Founder & Workspace Owner',
     role: 'owner',
     roleSummary: 'Full access to records, team, settings, and audit logs',
+    photoURL: '/assets/aistudio/image_b89b9879.png',
   },
   {
-    uid: 'demo_rafiq_manager',
-    displayName: 'Rafiqul Islam',
-    email: 'rafiq.islam@dhakacrm.com.bd',
+    uid: 'demo_fahad_manager',
+    displayName: 'Al Fahad Bin Onick',
+    email: 'fahad.onick@dhakacrm.com.bd',
     jobTitle: 'Enterprise Sales Director',
     role: 'manager',
     roleSummary: 'Manage pipeline stages, custom fields, and delete records',
+    photoURL: '/assets/aistudio/image_51134552.png',
   },
   {
-    uid: 'demo_nusrat_member',
-    displayName: 'Nusrat Jahan',
-    email: 'nusrat.jahan@dhakacrm.com.bd',
+    uid: 'demo_masudur_member',
+    displayName: 'Md. Masudur Rahman',
+    email: 'masudur.rahman@dhakacrm.com.bd',
     jobTitle: 'Senior Account Executive',
     role: 'member',
     roleSummary: 'Create and update contacts, companies, deals, tasks, and notes',
+    photoURL: '/assets/aistudio/image_6e48da66.png',
   },
   {
     uid: 'demo_tahmid_viewer',
@@ -821,7 +824,7 @@ function createInitialDemoState(): DemoWorkspaceState {
       id: 'note_demo_1',
       workspaceId: DEMO_SANDBOX_WS_ID,
       title: 'Padma Cloud Q4 Expansion Playbook',
-      content: 'Farhana Yasmin confirmed budget approval from Finance in Gulshan-2. Key requirement is SSO + role-based field permissions before December rollout. @Rafiqul Islam reviewing enterprise pricing tier.',
+      content: 'Farhana Yasmin confirmed budget approval from Finance in Gulshan-2. Key requirement is SSO + role-based field permissions before December rollout. @Al Fahad Bin Onick reviewing enterprise pricing tier.',
       contactId: 'cont_demo_1',
       companyId: 'comp_demo_1',
       dealId: 'deal_demo_1',

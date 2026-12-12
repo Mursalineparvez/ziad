@@ -34,7 +34,7 @@ export function truncate(value: string | undefined | null, maxLen: number): stri
 export function sanitizeUrl(url?: string | null): string {
   if (!url) return '';
   const trimmed = url.trim();
-  if (trimmed.startsWith('/src/assets/')) return trimmed;
+  if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) return trimmed;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {

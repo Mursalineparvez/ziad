@@ -64,8 +64,8 @@ export const PAGES_MANUAL: PageDocumentation[] = [
         bn: 'ইমেইল ও পাসওয়ার্ড দিয়ে লগইন এবং এ্যারর নোটিফিকেশন টোস্ট।',
       },
       {
-        en: 'Demo Sandbox quick access for Owner (Md. Ziad Hossain), Manager (Rafiqul Islam), Member (Nusrat Jahan), and Viewer (Tahmid Hasan).',
-        bn: 'ওনার (Md. Ziad Hossain), ম্যানেজার (Rafiqul Islam), মেম্বার এবং ভিউয়ার হিসেবে এক ক্লিকে ডেমো স্যান্ডবক্স টেস্ট করার সুবিধা।',
+        en: 'Demo Sandbox quick access for Owner (Md. Ziad Hossain), Manager (Al Fahad Bin Onick), Member (Md. Masudur Rahman), and Viewer (Tahmid Hasan).',
+        bn: 'ওনার (Md. Ziad Hossain), ম্যানেজার (Al Fahad Bin Onick), মেম্বার এবং ভিউয়ার হিসেবে এক ক্লিকে ডেমো স্যান্ডবক্স টেস্ট করার সুবিধা।',
       },
     ],
     howToUse: [
@@ -626,7 +626,7 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
         bn: 'ওয়েববুকে SSRF প্রতিরোধ, রেট লিমিটিং, Zod ভ্যালিডেশন এবং ইনডেক্স-নিরাপদ Firestore কোয়েরি অপ্টিমাইজেশন।',
       },
       {
-        en: 'LocalStorage-backed Instant Demo Sandbox featuring Bangladesh-based Owner Md. Ziad Hossain, Manager Rafiqul Islam, Member Nusrat Jahan, and Viewer Tahmid Hasan.',
+        en: 'LocalStorage-backed Instant Demo Sandbox featuring Bangladesh-based Owner Md. Ziad Hossain, Manager Al Fahad Bin Onick, Member Md. Masudur Rahman, and Viewer Tahmid Hasan.',
         bn: 'Owner হিসেবে Md. Ziad Hossain সহ Bangladesh-ভিত্তিক Manager, Member এবং Viewer রোল টেস্ট করার জন্য সম্পূর্ণ ডেমো স্যান্ডবক্স।',
       },
     ],
@@ -670,7 +670,7 @@ export const VIVA_QA: VivaQuestionItem[] = [
       bn: 'এই সিস্টেমের ব্যবহারকারী কারা এবং ওয়ার্কস্পেসের ৫টি রোল কী কী?',
     },
     answer: {
-      en: 'Target users are B2B sales teams, revenue operations (RevOps), founders, and account managers. The 5 workspace roles are Owner (Md. Ziad Hossain in the demo), Admin, Manager (Rafiqul Islam), Member, and Viewer—each with progressively scoped permissions enforced in both React UI and Firestore Security Rules.',
+      en: 'Target users are B2B sales teams, revenue operations (RevOps), founders, and account managers. The 5 workspace roles are Owner (Md. Ziad Hossain in the demo), Admin, Manager (Al Fahad Bin Onick), Member, and Viewer—each with progressively scoped permissions enforced in both React UI and Firestore Security Rules.',
       bn: 'B2B সেলস টিম, রেভিনিউ অপারেশনস, ফাউন্ডার এবং অ্যাকাউন্ট ম্যানেজাররা এর মূল ব্যবহারকারী। এখানে ৫টি রোল আছে: Owner (Md. Ziad Hossain), Admin, Manager, Member এবং Viewer—যাদের ক্ষমতা ফ্রন্টএন্ড এবং Firestore Security Rules উভয় জায়গাতেই নিয়ন্ত্রিত।',
     },
   },
