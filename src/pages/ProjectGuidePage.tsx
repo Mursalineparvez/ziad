@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -97,8 +97,27 @@ export function ProjectGuidePage() {
 
             <Button
               size="sm"
-              onClick={() => {
-                window.open('/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf', '_blank');
+              onClick={async () => {
+                try {
+                  const res = await fetch('/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf');
+                  if (!res.ok) throw new Error('Download failed');
+                  const blob = await res.blob();
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'Kestrel-CRM-Viva-Roadmap-EN-BN.pdf';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                } catch {
+                  const a = document.createElement('a');
+                  a.href = '/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf';
+                  a.download = 'Kestrel-CRM-Viva-Roadmap-EN-BN.pdf';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                }
               }}
             >
               <Download className="w-3.5 h-3.5" />

@@ -27,12 +27,11 @@ import {
   Users,
   Webhook,
   Workflow,
-  X,
 } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useWorkspace } from '@/src/contexts/WorkspaceContext';
 import { useTheme } from '@/src/contexts/ThemeContext';
-import { Avatar, Button, Input, Modal, Select } from '@/src/components/ui/primitives';
+import { Avatar, Button, Input, Modal } from '@/src/components/ui/primitives';
 import { canWrite, cn, formatCurrency, formatRelativeTime, ROLE_LABELS } from '@/src/lib/utils';
 import {
   createCompany,

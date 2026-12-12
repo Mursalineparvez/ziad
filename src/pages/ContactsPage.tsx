@@ -36,7 +36,6 @@ export function ContactsPage() {
     currentRole,
     contacts,
     companies,
-    members,
     customAttributes,
     savedViews,
     dataLoading,

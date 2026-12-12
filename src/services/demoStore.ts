@@ -123,7 +123,6 @@ function createInitialDemoState(): DemoWorkspaceState {
   const owner = DEMO_ACCOUNTS[0];
   const manager = DEMO_ACCOUNTS[1];
   const member = DEMO_ACCOUNTS[2];
-  const viewer = DEMO_ACCOUNTS[3];
 
   const workspace: Workspace = {
     id: DEMO_SANDBOX_WS_ID,

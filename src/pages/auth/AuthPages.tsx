@@ -264,6 +264,7 @@ export function LoginPage() {
             onClick={async () => {
               try {
                 const res = await fetch('/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf');
+                if (!res.ok) throw new Error('Download failed');
                 const blob = await res.blob();
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -274,7 +275,12 @@ export function LoginPage() {
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
               } catch {
-                window.open('/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf', '_blank');
+                const a = document.createElement('a');
+                a.href = '/Kestrel-CRM-Viva-Roadmap-EN-BN.pdf';
+                a.download = 'Kestrel-CRM-Viva-Roadmap-EN-BN.pdf';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
               }
             }}
             className="font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer bg-transparent border-0 p-0"
