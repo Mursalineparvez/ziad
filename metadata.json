@@ -1,0 +1,6 @@
+{
+  "name": "Kestrel CRM",
+  "description": "Enterprise relational CRM workspace with custom object lists, drag-and-drop sales pipelines, real-time collaboration, workflow automation, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
