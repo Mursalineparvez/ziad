@@ -233,7 +233,7 @@ export function AppShell({
           {
             name: qTitle,
             value: Number(qValue) || 0,
-            currency: workspace?.currency || 'USD',
+            currency: workspace?.currency || 'BDT',
             pipelineId: defaultPipe?.id || 'default',
             stage: firstStage?.name || 'Lead',
             probability: firstStage?.probability ?? 10,
@@ -878,14 +878,14 @@ export function AppShell({
               <Input
                 value={qEmail}
                 onChange={(e) => setQEmail(e.target.value)}
-                placeholder={quickType === 'contact' ? 'alex@company.com' : 'https://company.com'}
+                placeholder={quickType === 'contact' ? 'farhana@company.com.bd' : 'https://company.com.bd'}
               />
             </div>
           )}
           {quickType === 'deal' && (
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                Estimated Value ({workspace?.currency || 'USD'})
+                Estimated Value ({workspace?.currency || 'BDT'})
               </label>
               <Input type="number" min="0" value={qValue} onChange={(e) => setQValue(e.target.value)} />
             </div>

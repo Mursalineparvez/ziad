@@ -125,7 +125,7 @@ export function DealsPage() {
   const editable = canWrite(currentRole);
   const manageable = canManage(currentRole);
   const actorName = profile?.displayName || user?.displayName || 'User';
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || 'BDT';
 
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [selectedPipelineId, setSelectedPipelineId] = useState<string>('');
@@ -139,7 +139,7 @@ export function DealsPage() {
   const [newStageProb, setNewStageProb] = useState('50');
 
   const [dealName, setDealName] = useState('');
-  const [dealValue, setDealValue] = useState('25000');
+  const [dealValue, setDealValue] = useState('250000');
   const [dealCompanyId, setDealCompanyId] = useState('');
   const [dealContactId, setDealContactId] = useState('');
   const [dealStage, setDealStage] = useState('');

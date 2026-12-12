@@ -365,7 +365,7 @@ export function CompaniesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium mb-1">Company Name *</label>
-              <Input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Vanguard Cloud Systems" />
+              <Input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Padma Cloud Systems Ltd." />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Status</label>
@@ -379,31 +379,31 @@ export function CompaniesPage() {
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Website</label>
-              <Input value={formWebsite} onChange={(e) => setFormWebsite(e.target.value)} placeholder="https://company.com" />
+              <Input value={formWebsite} onChange={(e) => setFormWebsite(e.target.value)} placeholder="https://company.com.bd" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Industry</label>
-              <Input value={formIndustry} onChange={(e) => setFormIndustry(e.target.value)} placeholder="Cloud Software" />
+              <Input value={formIndustry} onChange={(e) => setFormIndustry(e.target.value)} placeholder="IT & Cloud Services" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Company Size</label>
               <Input value={formSize} onChange={(e) => setFormSize(e.target.value)} placeholder="100-250" />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Annual Revenue ({workspace?.currency || 'USD'})</label>
-              <Input type="number" min="0" value={formRevenue} onChange={(e) => setFormRevenue(e.target.value)} placeholder="10000000" />
+              <label className="block text-xs font-medium mb-1">Annual Revenue ({workspace?.currency || 'BDT'})</label>
+              <Input type="number" min="0" value={formRevenue} onChange={(e) => setFormRevenue(e.target.value)} placeholder="50000000" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Location</label>
-              <Input value={formLocation} onChange={(e) => setFormLocation(e.target.value)} placeholder="San Francisco, CA" />
+              <Input value={formLocation} onChange={(e) => setFormLocation(e.target.value)} placeholder="Gulshan-2, Dhaka 1212" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Phone</label>
-              <Input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} placeholder="+1 (415) 555-0190" />
+              <Input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} placeholder="+880 1711-234567" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Email</label>
-              <Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="hello@company.com" />
+              <Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="hello@company.com.bd" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">LinkedIn URL</label>
@@ -412,7 +412,7 @@ export function CompaniesPage() {
           </div>
           <div>
             <label className="block text-xs font-medium mb-1">Address</label>
-            <Input value={formAddress} onChange={(e) => setFormAddress(e.target.value)} placeholder="548 Market St, San Francisco, CA" />
+            <Input value={formAddress} onChange={(e) => setFormAddress(e.target.value)} placeholder="House 42, Road 71, Gulshan-2, Dhaka 1212" />
           </div>
           <div>
             <label className="block text-xs font-medium mb-1">Description</label>

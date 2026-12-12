@@ -4,7 +4,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { Avatar, Button, Input } from '@/src/components/ui/primitives';
 import { ROLE_LABELS } from '@/src/lib/utils';
-import { ArrowRight, CheckCircle2, MailCheck, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Copy, ExternalLink, MailCheck, ShieldAlert, ShieldCheck } from 'lucide-react';
+import firebaseConfig from '../../../firebase-applet-config.json';
 
 function AuthShell({
   title,
@@ -64,7 +65,11 @@ const DEMO_CARD_HOVER: Record<string, string> = {
   viewer: 'hover:border-amber-300 dark:hover:border-amber-700 hover:bg-amber-50/40 dark:hover:bg-amber-950/30',
 };
 
-function mapFirebaseAuthError(err: unknown): { message: string; showProviderHelp?: boolean } {
+function mapFirebaseAuthError(err: unknown): {
+  message: string;
+  showProviderHelp?: boolean;
+  showDomainHelp?: boolean;
+} {
   const raw = err instanceof Error ? err.message : String(err);
   if (raw.includes('auth/operation-not-allowed')) {
     return {
@@ -86,10 +91,71 @@ function mapFirebaseAuthError(err: unknown): { message: string; showProviderHelp
   }
   if (raw.includes('auth/unauthorized-domain')) {
     return {
-      message: 'This domain is not yet authorized in Firebase Auth. Add this domain under Firebase Console > Authentication > Settings > Authorized domains, or use Instant Demo Accounts.',
+      message: `Domain "${typeof window !== 'undefined' ? window.location.hostname : ''}" is not authorized in Firebase Auth yet.`,
+      showDomainHelp: true,
     };
   }
   return { message: raw };
+}
+
+function UnauthorizedDomainAlert() {
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+  const consoleUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
+
+  const copyDomain = async () => {
+    if (!hostname) return;
+    try {
+      await navigator.clipboard.writeText(hostname);
+      toast.success(`Copied "${hostname}"`);
+    } catch {
+      toast.info(`Copy manually: ${hostname}`);
+    }
+  };
+
+  return (
+    <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-900 dark:text-rose-200 space-y-2.5">
+      <div className="flex items-start gap-2">
+        <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+        <div className="space-y-1">
+          <div className="font-semibold">Authorize this domain in Firebase Auth</div>
+          <p className="text-rose-700 dark:text-rose-300 leading-relaxed">
+            Google Sign-In requires your current domain to be allowlisted in Firebase Console &rarr; Authentication &rarr; Settings &rarr; Authorized domains:
+          </p>
+        </div>
+      </div>
+
+      {hostname && (
+        <div className="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-lg px-2.5 py-1.5">
+          <code className="font-mono text-[11px] text-slate-900 dark:text-slate-100 truncate">
+            {hostname}
+          </code>
+          <button
+            type="button"
+            onClick={copyDomain}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline shrink-0 cursor-pointer"
+          >
+            <Copy className="w-3 h-3" />
+            Copy
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <a
+          href={consoleUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-semibold text-rose-800 dark:text-rose-200 underline hover:opacity-80"
+        >
+          Open Firebase Authorized Domains
+          <ExternalLink className="w-3 h-3" />
+        </a>
+        <span className="text-[11px] text-rose-700 dark:text-rose-300">
+          Or click any Instant Demo Account &rarr;
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function LoginPage() {
@@ -100,16 +166,20 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [providerHelp, setProviderHelp] = useState(false);
+  const [domainHelp, setDomainHelp] = useState(false);
 
   const nextUrl = searchParams.get('redirect') || '/dashboard';
 
   const handleGoogle = async () => {
     setLoading(true);
+    setDomainHelp(false);
     try {
       await signInWithGoogle();
       navigate(nextUrl, { replace: true });
     } catch (err) {
-      toast.error(mapFirebaseAuthError(err).message);
+      const mapped = mapFirebaseAuthError(err);
+      if (mapped.showDomainHelp) setDomainHelp(true);
+      toast.error(mapped.message);
     } finally {
       setLoading(false);
     }
@@ -133,7 +203,7 @@ export function LoginPage() {
 
   const handleDemoEnter = (accountId: string, name: string, role: string) => {
     signInAsDemoAccount(accountId);
-    toast.success(`Signed into Acme Demo Workspace as ${name} (${role}).`);
+    toast.success(`Signed into Dhaka Demo Workspace as ${name} (${role}).`);
     navigate(nextUrl, { replace: true });
   };
 
@@ -145,7 +215,7 @@ export function LoginPage() {
             Instant Demo Accounts
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Explore the Acme Demo Workspace with pre-loaded contacts, deals, custom lists, tasks, and automations.
+            Explore the Dhaka Demo Workspace with pre-loaded Bangladesh contacts, companies, deals, lists, and automations.
           </p>
         </div>
 
@@ -252,6 +322,8 @@ export function LoginPage() {
           Continue with Google
         </Button>
 
+        {domainHelp && <UnauthorizedDomainAlert />}
+
         <div className="relative flex items-center py-1">
           <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
           <span className="shrink mx-3 text-xs text-slate-400">or sign in with email</span>
@@ -268,7 +340,7 @@ export function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="alex@company.com"
+              placeholder="ziad@company.com.bd"
             />
           </div>
           <div>
@@ -323,14 +395,18 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [providerHelp, setProviderHelp] = useState(false);
+  const [domainHelp, setDomainHelp] = useState(false);
 
   const handleGoogle = async () => {
     setLoading(true);
+    setDomainHelp(false);
     try {
       await signInWithGoogle();
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      toast.error(mapFirebaseAuthError(err).message);
+      const mapped = mapFirebaseAuthError(err);
+      if (mapped.showDomainHelp) setDomainHelp(true);
+      toast.error(mapped.message);
     } finally {
       setLoading(false);
     }
@@ -363,6 +439,8 @@ export function RegisterPage() {
           Continue with Google
         </Button>
 
+        {domainHelp && <UnauthorizedDomainAlert />}
+
         <div className="relative flex items-center py-1">
           <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
           <span className="shrink mx-3 text-xs text-slate-400">or register with email</span>
@@ -372,11 +450,11 @@ export function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Full Name</label>
-            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Jordan Lee" />
+            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Tariqul Islam" />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Work Email</label>
-            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jordan@company.com" />
+            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tariq@company.com.bd" />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Password</label>
@@ -441,7 +519,7 @@ export function ForgotPasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Work Email</label>
-            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="alex@company.com" />
+            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ziad@company.com.bd" />
           </div>
           <Button type="submit" className="w-full h-10" disabled={loading}>
             {loading ? 'Sending...' : 'Send Reset Link'}

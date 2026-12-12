@@ -647,7 +647,7 @@ export function ContactsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium mb-1">Full Name *</label>
-              <Input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Elena Vance" />
+              <Input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Farhana Yasmin" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Status</label>
@@ -661,15 +661,15 @@ export function ContactsPage() {
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Email</label>
-              <Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="elena@company.com" />
+              <Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="farhana@company.com.bd" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Phone</label>
-              <Input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} placeholder="+1 (415) 555-0100" />
+              <Input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} placeholder="+880 1711-889900" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Job Title</label>
-              <Input value={formJob} onChange={(e) => setFormJob(e.target.value)} placeholder="VP of Sales" />
+              <Input value={formJob} onChange={(e) => setFormJob(e.target.value)} placeholder="Head of Sales" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Company</label>
@@ -684,7 +684,7 @@ export function ContactsPage() {
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Location</label>
-              <Input value={formLocation} onChange={(e) => setFormLocation(e.target.value)} placeholder="San Francisco, CA" />
+              <Input value={formLocation} onChange={(e) => setFormLocation(e.target.value)} placeholder="Gulshan-2, Dhaka" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Source</label>

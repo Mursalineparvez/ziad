@@ -136,7 +136,7 @@ export function SettingsPage() {
   const [jobTitle, setJobTitle] = useState(profile?.jobTitle || '');
   const [photoURL, setPhotoURL] = useState(profile?.photoURL || user?.photoURL || '');
   const [phone, setPhone] = useState('');
-  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Dhaka');
   const [profileSaving, setProfileSaving] = useState(false);
 
   useEffect(() => {
@@ -156,16 +156,16 @@ export function SettingsPage() {
   // Workspace Form State
   const [wsName, setWsName] = useState(workspace?.name || '');
   const [wsDomain, setWsDomain] = useState(workspace?.domain || '');
-  const [wsCurrency, setWsCurrency] = useState(workspace?.currency || 'USD');
-  const [wsTimezone, setWsTimezone] = useState(workspace?.timezone || 'UTC');
+  const [wsCurrency, setWsCurrency] = useState(workspace?.currency || 'BDT');
+  const [wsTimezone, setWsTimezone] = useState(workspace?.timezone || 'Asia/Dhaka');
   const [wsSaving, setWsSaving] = useState(false);
 
   useEffect(() => {
     if (workspace) {
       setWsName(workspace.name);
       setWsDomain(workspace.domain || '');
-      setWsCurrency(workspace.currency || 'USD');
-      setWsTimezone(workspace.timezone || 'UTC');
+      setWsCurrency(workspace.currency || 'BDT');
+      setWsTimezone(workspace.timezone || 'Asia/Dhaka');
     }
   }, [workspace]);
 
@@ -405,7 +405,7 @@ export function SettingsPage() {
                     <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                       Phone
                     </label>
-                    <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 (555) 000-0000" />
+                    <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+880 1711-000000" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
@@ -498,7 +498,7 @@ export function SettingsPage() {
                       disabled={!isAdmin}
                       value={wsDomain}
                       onChange={(e) => setWsDomain(e.target.value)}
-                      placeholder="company.com"
+                      placeholder="company.com.bd"
                     />
                   </div>
                   <div>
@@ -510,11 +510,10 @@ export function SettingsPage() {
                       value={wsCurrency}
                       onChange={(e) => setWsCurrency(e.target.value)}
                     >
+                      <option value="BDT">BDT (৳)</option>
                       <option value="USD">USD ($)</option>
                       <option value="EUR">EUR (€)</option>
                       <option value="GBP">GBP (£)</option>
-                      <option value="CAD">CAD ($)</option>
-                      <option value="AUD">AUD ($)</option>
                     </Select>
                   </div>
                   <div>
@@ -1077,7 +1076,7 @@ export function SettingsPage() {
               autoFocus
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="teammate@company.com"
+              placeholder="teammate@company.com.bd"
             />
           </div>
           <div>

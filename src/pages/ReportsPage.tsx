@@ -95,7 +95,7 @@ export function ReportsPage() {
 
   const editable = canWrite(currentRole);
   const manager = canManage(currentRole);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || 'BDT';
 
   const cutoffDate = useMemo(() => {
     const now = new Date();

@@ -103,7 +103,7 @@ export function DashboardPage() {
   const filteredDeals = useMemo(() => deals.filter((d) => inRange(d.createdAt)), [deals, cutoffDate]);
   const filteredActivities = useMemo(() => activities.filter((a) => inRange(a.occurredAt || a.createdAt)), [activities, cutoffDate]);
 
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || 'BDT';
 
   const metrics = useMemo(() => {
     const wonDeals = filteredDeals.filter((d) => d.stage.toLowerCase() === 'won');

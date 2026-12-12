@@ -46,15 +46,23 @@ export function sanitizeUrl(url?: string | null): string {
   }
 }
 
-export function formatCurrency(amount: number, currency = 'USD'): string {
+export function formatCurrency(amount: number, currency = 'BDT'): string {
+  const code = currency || 'BDT';
+  if (code === 'BDT') {
+    try {
+      return `৳${Math.round(amount || 0).toLocaleString('en-BD')}`;
+    } catch {
+      return `৳${Math.round(amount || 0).toLocaleString()}`;
+    }
+  }
   try {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: currency || 'USD',
+      currency: code,
       maximumFractionDigits: 0,
     }).format(amount || 0);
   } catch {
-    return `$${Math.round(amount || 0).toLocaleString()}`;
+    return `৳${Math.round(amount || 0).toLocaleString()}`;
   }
 }
 

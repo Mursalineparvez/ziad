@@ -13,7 +13,7 @@ export function WorkspaceOnboarding() {
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [name, setName] = useState('');
   const [domain, setDomain] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState('BDT');
   const [inviteWorkspaceId, setInviteWorkspaceId] = useState('');
   const [inviteId, setInviteId] = useState('');
   const [loading, setLoading] = useState(false);
@@ -55,7 +55,7 @@ export function WorkspaceOnboarding() {
         photoURL: user.photoURL || undefined,
       });
       setActiveWorkspaceId(ws.id);
-      toast.success('Acme Demo Workspace ready.');
+      toast.success('Dhaka Demo Workspace ready.');
     } catch (err) {
       toast.error(getFriendlyErrorMessage(err, 'Failed to provision demo workspace.'));
     } finally {
@@ -140,7 +140,7 @@ export function WorkspaceOnboarding() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Northwind Revenue"
+                  placeholder="Dhaka Revenue Hub"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -151,7 +151,7 @@ export function WorkspaceOnboarding() {
                   <Input
                     value={domain}
                     onChange={(e) => setDomain(e.target.value)}
-                    placeholder="northwind.io"
+                    placeholder="company.com.bd"
                   />
                 </div>
                 <div>
@@ -159,11 +159,10 @@ export function WorkspaceOnboarding() {
                     Default Currency
                   </label>
                   <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                    <option value="BDT">BDT (৳)</option>
                     <option value="USD">USD ($)</option>
                     <option value="EUR">EUR (€)</option>
                     <option value="GBP">GBP (£)</option>
-                    <option value="CAD">CAD ($)</option>
-                    <option value="AUD">AUD ($)</option>
                   </Select>
                 </div>
               </div>
@@ -210,7 +209,7 @@ export function WorkspaceOnboarding() {
               <Layers className="w-4 h-4" />
             </div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              Explore Acme Demo Workspace
+              Explore Dhaka Demo Workspace
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
               Launch a clearly marked sandbox workspace pre-loaded with sample contacts, companies, deals, custom lists, tasks, and an active automation rule.

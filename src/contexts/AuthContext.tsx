@@ -50,9 +50,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [demoAccountId, setDemoAccountId] = useState<string | null>(() => {
     try {
       const saved = localStorage.getItem(DEMO_ACCOUNT_STORAGE_KEY);
-      if (saved === 'demo_elena_owner') {
-        localStorage.setItem(DEMO_ACCOUNT_STORAGE_KEY, 'demo_ziad_owner');
-        return 'demo_ziad_owner';
+      const legacyMap: Record<string, string> = {
+        demo_elena_owner: 'demo_ziad_owner',
+        demo_marcus_manager: 'demo_rafiq_manager',
+        demo_priya_member: 'demo_nusrat_member',
+        demo_taylor_viewer: 'demo_tahmid_viewer',
+      };
+      if (saved && legacyMap[saved]) {
+        localStorage.setItem(DEMO_ACCOUNT_STORAGE_KEY, legacyMap[saved]);
+        return legacyMap[saved];
       }
       return saved;
     } catch {
